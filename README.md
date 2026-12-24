@@ -7,6 +7,7 @@
 Built for **Stellar Hacks: Full Orbit** on **Stellar Protocol 30 ("Bell")** (`soroban-sdk 30.1.0`, `stellar-cli 30.1.0`, `@stellar/stellar-sdk 17.5.0`).
 
 - **Live Web App (Mainnet X-Ray + Testnet Keeper & Attack Lab — 0 Wallet Required):** https://stellar-vigil.vercel.app
+- **3-Minute Demo Video (1080p, Live Mainnet + Testnet Walkthrough):** https://youtu.be/YULhUBiPzxc
 - **Source Code (MIT):** https://github.com/PhucPM89/stellar-vigil
 - **`VigilVault` Testnet Contract (18,112 B WASM):** [`CAGN3DYMPDWAFKMQAHSAAXBE4K476EGK62Q2UM3PORVQC6AVK7NINLWC`](https://stellar.expert/explorer/testnet/contract/CAGN3DYMPDWAFKMQAHSAAXBE4K476EGK62Q2UM3PORVQC6AVK7NINLWC)
 - **`VigilTargetDemo` Testnet Contract (715 B WASM):** [`CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6`](https://stellar.expert/explorer/testnet/contract/CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6)

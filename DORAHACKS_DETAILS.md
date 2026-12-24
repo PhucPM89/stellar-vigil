@@ -9,6 +9,7 @@ Built natively on **Stellar Protocol 30 ("Bell")** (`soroban-sdk 30.1.0`, `stell
 ## Live Links & On-Chain Proof (Zero Wallet Required)
 
 - **Live Web App (Mainnet X-Ray + Testnet Keeper & Attack Lab):** https://stellar-vigil.vercel.app
+- **Demo Video (1080p Live Walkthrough):** https://youtu.be/YULhUBiPzxc
 - **Source Code (MIT, reproducible build):** https://github.com/PhucPM89/stellar-vigil
 - **VigilVault Testnet Contract (`18,112 B` WASM):** https://stellar.expert/explorer/testnet/contract/CAGN3DYMPDWAFKMQAHSAAXBE4K476EGK62Q2UM3PORVQC6AVK7NINLWC
 - **VigilTargetDemo Protected Contract (`715 B` WASM):** https://stellar.expert/explorer/testnet/contract/CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6
