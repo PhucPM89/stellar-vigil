@@ -12,7 +12,7 @@
 Built natively on **Stellar Protocol 30 ("Bell")** (`soroban-sdk 30.0.0`, `stellar-cli 30.1.0`, `@stellar/stellar-sdk 17.5.0`).
 
 - **Live Web App (Mainnet DAG Contagion + Wallet Position Scanner + Testnet 3-DAG Keeper & 8/8 Attack Lab — 0 Wallet Required):** https://stellar-vigil.vercel.app
-- **Demo Video (1080p Live Walkthrough):** https://youtu.be/6QmK2LBs1jI
+- **Demo Video (1080p Live Walkthrough):** https://youtu.be/Uf30Dq5uq00
 - **DoraHacks BUIDL (`#56239`):** https://dorahacks.io/build/56239
 - **Source Code (MIT · `22/22` Rust tests):** https://github.com/PhucPM89/stellar-vigil
 - **`VigilVault v2.0` Testnet Contract (`28,421 B` WASM · 18 exported fns):** [`CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734`](https://stellar.expert/explorer/testnet/contract/CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734)

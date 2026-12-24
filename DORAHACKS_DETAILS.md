@@ -9,7 +9,7 @@ Built natively on **Stellar Protocol 30 ("Bell")** (`soroban-sdk 30.0.0`, `stell
 ## Live Links & On-Chain Proof (Zero Wallet Required)
 
 - **Live Web App (Mainnet DAG Contagion + Wallet Position Scanner + Testnet 3-DAG Keeper & 8/8 Attack Lab):** https://stellar-vigil.vercel.app
-- **Demo Video (1080p Live Walkthrough):** https://youtu.be/6QmK2LBs1jI
+- **Demo Video (1080p Live Walkthrough):** https://youtu.be/Uf30Dq5uq00
 - **Source Code (MIT · 22/22 Rust tests):** https://github.com/PhucPM89/stellar-vigil
 - **`VigilVault v2.0` Contract (`28,421 B` WASM · 18 exported fns):** https://stellar.expert/explorer/testnet/contract/CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734
 - **1-TX Atomic 3-Contract DeFi DAG Bump (`+229,050` ledgers across Router + Factory + Oracle in 1 TX):** https://stellar.expert/explorer/testnet/tx/9e40677f199ca946c3b31c936283cf9d9ed184bc229b96f76b2651d1d8751270
