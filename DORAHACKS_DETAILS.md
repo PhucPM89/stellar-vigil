@@ -32,12 +32,12 @@ When either a contract's **Instance** or **WASM Code** enters State Archival:
 
 ## What Vigil Ships Today
 
-1. **Live Stellar Mainnet State X-Ray (`/xray`):**
-   Queries Stellar Mainnet Protocol 30 RPC (`getLedgerEntries`) directly for any `C...` contract — pre-loaded with live Mainnet Soroswap Factory & Router, Aquarius Router, Circle USDC SAC, and Native XLM SAC — reporting real `Instance TTL`, `WASM Code TTL`, storage key count, and estimated archival countdown.
-2. **Protocol 30 V2 Keep-Alive Auction Vault (`/keeper`):**
-   Protocols deposit XLM rent reserves into `VigilVault` once. When a policy reaches its renewal ledger, the keeper bounty ramps linearly per overdue ledger (`min_bounty -> max_bounty`). Any permissionless keeper can call `execute_bump()`, executing Protocol 30's new V2 host functions (`extend_ttl_with_limits`, `extend_ttl_for_contract_instance_with_limits`, `extend_ttl_for_code_with_limits`) protected by a deterministic `next_eligible_ledger` anti-farming cooldown and strict Checks-Effects-Interactions solvency accounting (`0` stroops drift).
-3. **1-Click `RestoreFootprint` & `ExtendFootprintTtl` XDR Builder (`/restore`):**
-   Computes exact `ContractInstance` + `ContractCode` footprints for any Mainnet or Testnet contract, simulates real Protocol 30 resource fees live against Stellar RPC, and outputs ready-to-sign Base64 XDR + a 1-line `stellar` CLI command.
+1. **Live Stellar Mainnet State X-Ray + Embeddable SVG Badge API (`/api/badge/[contractId]`):**
+   Queries Stellar Mainnet Protocol 30 RPC (`getLedgerEntries`) directly for any `C...` contract — pre-loaded with 8 live Mainnet flagship contracts (Blend Fixed Pool, Reflector FX Oracle, Soroswap Factory & Router, Aquarius Router, Circle USDC SAC, Native XLM SAC, and an archived Mainnet sample) — reporting real `Instance TTL`, `WASM Code TTL`, storage key count, archival ETA, and a live embeddable SVG shield badge for any Stellar team's GitHub README.
+2. **Protocol 30 V2 Keep-Alive Auction Vault (`VigilVault`) + Open-Source Permissionless Keeper Daemon (`keeper/`):**
+   Protocols deposit XLM rent reserves into `VigilVault` once. When a policy reaches its renewal ledger, the keeper bounty ramps linearly per overdue ledger (`min_bounty -> max_bounty`). Any operator can run `node keeper/vigil-keeper.mjs --once` to scan active policies, simulate exact Protocol 30 L1 fees, verify positive net keeper profit (`bounty - L1_fee > 0`), and invoke `execute_bump()` using Protocol 30's V2 host functions (`extend_ttl_with_limits`, `extend_ttl_for_contract_instance_with_limits`, `extend_ttl_for_code_with_limits`) protected by a deterministic `next_eligible_ledger` anti-farming cooldown, self-preserving vault TTL renewal, and strict Checks-Effects-Interactions solvency accounting (`0` stroops drift).
+3. **1-Click `RestoreFootprint` & `ExtendFootprintTtl` XDR Builder:**
+   Computes exact `ContractInstance` + `ContractCode` footprints for any Mainnet or Testnet contract, simulates real Protocol 30 resource fees live against Stellar RPC, supports optional 1-click Freighter browser signing, and outputs ready-to-sign Base64 XDR + a 1-line `stellar` CLI command.
 4. **Live 7-Check Adversarial Attack Lab (`/attacks`):**
    Executes 1 honest solvency control (`accepted`) and 6 live keeper-drain exploits against deployed `VigilVault` on Stellar Protocol 30 Testnet (`6 / 6 refused`, `0` stolen stroops): early no-op spam (`#10`), paused-policy drain (`#2`), underfunded insolvency (`#9`), unauthorized withdrawal (`#1`), self-loop rent farming (`#12`), and non-existent policy probe (`#7`).
 

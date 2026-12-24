@@ -1,0 +1,14 @@
+{
+  "name": "vigil-keeper-daemon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone permissionless profit-aware Soroban State Archival keeper bot for VigilVault (Stellar Protocol 30).",
+  "scripts": {
+    "scan": "node vigil-keeper.mjs --once",
+    "daemon": "node vigil-keeper.mjs --interval 15"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

@@ -1,5 +1,9 @@
 # Vigil — Contracts Expire. Yours Won't.
 
+[![Live Mainnet Soroswap TTL](https://stellar-vigil.vercel.app/api/badge/CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH?network=mainnet)](https://stellar-vigil.vercel.app)
+[![Live Mainnet Blend Pool TTL](https://stellar-vigil.vercel.app/api/badge/CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD?network=mainnet)](https://stellar-vigil.vercel.app)
+[![Live Testnet VigilTarget TTL](https://stellar-vigil.vercel.app/api/badge/CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6?network=testnet)](https://stellar-vigil.vercel.app)
+
 ![Vigil Keynote Poster](docs/vigil-poster.jpg)
 
 **Soroban State Archival X-Ray, Autonomous Protocol 30 V2 Keep-Alive Auction Vault, and 1-Click `RestoreFootprint` Resurrector for Stellar.**
@@ -43,9 +47,9 @@ When either a contract's **Instance** or its **WASM Code** enters State Archival
 3. Naive keeper contracts fail because Soroban's `extend_ttl_with_limits` is a **no-op** if the target is already healthy — allowing malicious bots to farm empty bumps and drain rent reserves.
 
 **Vigil solves the entire archival lifecycle in one protocol:**
-- **Live Stellar Mainnet State X-Ray:** Paste any Stellar Mainnet or Testnet `C...` contract to inspect live `Instance TTL`, `WASM Code TTL`, storage key count, and estimated archival date via `getLedgerEntries` (pre-loaded with live Mainnet Soroswap, Aquarius, Circle USDC SAC, and Native XLM SAC).
-- **Autonomous Reverse-Dutch-Auction Keep-Alive Vault (`VigilVault`):** Protocols fund an XLM rent reserve once. When a contract enters its renewal window, the keeper bounty ramps linearly per overdue ledger (`min_bounty -> max_bounty`). Permissionless keepers invoke `execute_bump()`, executing **Stellar Protocol 30's V2 `env.deployer().extend_ttl_with_limits()`** host call under strict on-chain cooldown and CEI solvency invariants.
-- **1-Click `RestoreFootprint` & `ExtendFootprintTtl` XDR Builder:** Computes exact `ContractInstance` + `ContractCode` footprints for any Mainnet or Testnet contract and simulates live Protocol 30 resource fees directly against Stellar RPC.
+- **Live Stellar Mainnet State X-Ray & Dynamic README Badge API (`/api/badge/[contractId]`):** Paste any Stellar Mainnet or Testnet `C...` contract to inspect live `Instance TTL`, `WASM Code TTL`, storage key count, and estimated archival date via `getLedgerEntries` (pre-loaded with 8 live Mainnet flagship protocols including Blend Fixed Pool, Reflector FX Oracle, Soroswap Factory & Router, Aquarius Router, Circle USDC SAC, XLM SAC, and an archived Mainnet sample) — plus embed a real-time SVG TTL shield badge directly into any GitHub README.
+- **Autonomous Reverse-Dutch-Auction Keep-Alive Vault (`VigilVault`) + Standalone Keeper Bot (`keeper/`):** Protocols fund an XLM rent reserve once. When a contract enters its renewal window, the keeper bounty ramps linearly per overdue ledger (`min_bounty -> max_bounty`). Any permissionless operator can run `node keeper/vigil-keeper.mjs --once` (dry-run or `--live`) to simulate exact Protocol 30 L1 fees, verify positive net keeper profit (`bounty - L1_fee > 0`), and invoke `execute_bump()` via **Stellar Protocol 30's V2 `env.deployer().extend_ttl_with_limits()`** under strict on-chain cooldown, self-preserving vault TTL renewal, and CEI solvency invariants.
+- **1-Click `RestoreFootprint` & `ExtendFootprintTtl` XDR Builder:** Computes exact `ContractInstance` + `ContractCode` footprints for any Mainnet or Testnet contract, simulates live Protocol 30 resource fees directly against Stellar RPC, supports optional 1-click Freighter browser signing, and outputs ready-to-sign Base64 XDR + a 1-line `stellar` CLI command.
 - **Live 7-Check Adversarial Attack Lab:** 1 honest solvency control (`accepted`) + 6 live keeper-drain exploits (`6 / 6 refused` on Stellar Protocol 30 Testnet).
 
 ---
@@ -63,7 +67,10 @@ cargo test
 # 3. Verify live Stellar Protocol 30 Testnet + Mainnet state independently (zero keys)
 cd scripts && npm install && node verify-vigil-live.mjs
 
-# 4. Start the Next.js web application locally at http://localhost:3000
+# 4. Run the standalone open-source permissionless Keeper Bot profitability scan (zero keys)
+cd ../keeper && npm install && node vigil-keeper.mjs --once
+
+# 5. Start the Next.js web application locally at http://localhost:3000
 cd ../web && npm install && npm run dev
 ```
 

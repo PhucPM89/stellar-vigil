@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, Copy, Loader2 } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Loader2, Wallet } from "lucide-react";
 import { VIGIL_DEPLOYMENT, fmtInt, fmtXlm } from "@/lib/deployment";
 import type { StellarNet } from "@/lib/stellar";
 import { VigilPulseArt } from "@/components/VigilPulseArt";
@@ -37,6 +37,38 @@ export function RestoreXdrView({
   const [result, setResult] = useState<BuiltXdrPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"xdr" | "cli" | null>(null);
+  const [walletMsg, setWalletMsg] = useState<string | null>(null);
+
+  const signWithFreighter = async () => {
+    if (!result?.unsignedEnvelopeXdr) return;
+    setWalletMsg(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const freighter = typeof window !== "undefined" ? (window as any).freighterApi : null;
+    if (!freighter || typeof freighter.signTransaction !== "function") {
+      setWalletMsg(
+        "Freighter extension not detected — copy the Base64 XDR or one-line Stellar CLI command below to sign from any wallet or terminal."
+      );
+      return;
+    }
+    try {
+      const passphrase =
+        result.network === "mainnet"
+          ? "Public Global Stellar Network ; September 2015"
+          : "Test SDF Network ; September 2015";
+      const signed = await freighter.signTransaction(result.unsignedEnvelopeXdr, {
+        networkPassphrase: passphrase,
+      });
+      const signedXdr = typeof signed === "string" ? signed : signed?.signedTxXdr;
+      if (signedXdr) {
+        navigator.clipboard?.writeText(signedXdr);
+        setWalletMsg("Signed XDR copied to clipboard — ready to submit to Stellar RPC.");
+      } else {
+        setWalletMsg("Signing cancelled in Freighter.");
+      }
+    } catch (err) {
+      setWalletMsg(err instanceof Error ? err.message : "Freighter signing failed.");
+    }
+  };
 
   useEffect(() => {
     if (initialContractId) setContractId(initialContractId);
@@ -289,6 +321,25 @@ export function RestoreXdrView({
                         {result.cliCmd}
                       </pre>
                     </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+                      <span className="text-xs text-stone-300">
+                        Have Freighter installed? Sign the envelope directly in browser.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={signWithFreighter}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/20"
+                      >
+                        <Wallet className="h-3.5 w-3.5" />
+                        Sign with Freighter
+                      </button>
+                    </div>
+                    {walletMsg && (
+                      <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+                        {walletMsg}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="py-12 text-center text-sm text-stone-500">

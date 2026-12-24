@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, Loader2, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Loader2, RefreshCw, Search } from "lucide-react";
 import { VIGIL_DEPLOYMENT, fmtInt } from "@/lib/deployment";
 import type { ContractXRay, StellarNet } from "@/lib/stellar";
 import { VigilPulseArt } from "@/components/VigilPulseArt";
@@ -31,6 +31,15 @@ export function XRayPanel({
   const [searching, setSearching] = useState(false);
   const [customResult, setCustomResult] = useState<ContractXRay | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copiedBadge, setCopiedBadge] = useState(false);
+
+  const copyBadgeMd = (cid: string, net: StellarNet) => {
+    const badgeUrl = `https://stellar-vigil.vercel.app/api/badge/${cid}?network=${net}`;
+    const md = `[![Soroban TTL](${badgeUrl})](https://stellar-vigil.vercel.app)`;
+    navigator.clipboard.writeText(md);
+    setCopiedBadge(true);
+    setTimeout(() => setCopiedBadge(false), 1800);
+  };
 
   const inspectAddress = async (cid: string, net: StellarNet) => {
     const clean = cid.trim();
@@ -236,6 +245,36 @@ export function XRayPanel({
                     ledger #{fmtInt(customResult.latestLedger)}
                   </div>
                 </div>
+              </div>
+
+              {/* Live Embeddable GitHub README SVG Badge */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs text-stone-400">Live README Badge:</span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/badge/${customResult.contractId}?network=${customResult.network}`}
+                    alt="Live Soroban TTL Badge"
+                    className="h-[22px] w-auto"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyBadgeMd(customResult.contractId, customResult.network)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-stone-200 transition hover:border-white/35 hover:text-white"
+                >
+                  {copiedBadge ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      Copied Markdown
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy README Markdown
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           )}

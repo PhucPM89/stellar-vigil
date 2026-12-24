@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Check, Loader2, Play, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Loader2, Play, RefreshCw, Terminal } from "lucide-react";
 import { VIGIL_DEPLOYMENT, fmtInt, fmtXlm } from "@/lib/deployment";
 import { VigilPulseArt } from "@/components/VigilPulseArt";
 
@@ -62,6 +62,13 @@ export function KeeperAuctionView({
 }) {
   const [simOverdue, setSimOverdue] = useState(15);
   const [bumping, setBumping] = useState(false);
+  const [copiedDaemon, setCopiedDaemon] = useState(false);
+  const daemonCmd = "cd keeper && npm install && node vigil-keeper.mjs --once";
+  const copyDaemon = () => {
+    navigator.clipboard.writeText(daemonCmd);
+    setCopiedDaemon(true);
+    setTimeout(() => setCopiedDaemon(false), 1800);
+  };
   const [bumpRes, setBumpRes] = useState<{
     mode?: string;
     ok: boolean;
@@ -278,9 +285,44 @@ export function KeeperAuctionView({
                     </div>
                   </div>
                   <div className="text-right text-xs text-stone-400">
-                    <div>Floor: 0.0500 XLM</div>
-                    <div>Ceiling: 0.2500 XLM (at +30 ledgers)</div>
+                    <div>Est. L1 Fee: ~0.0038 XLM</div>
+                    <div className="font-medium text-emerald-300">
+                      Net Keeper Profit: +{(simBounty - 0.0038).toFixed(4)} XLM
+                    </div>
+                    <div>Floor 0.0500 · Ceiling 0.2500 (+30 ledgers)</div>
                   </div>
+                </div>
+
+                {/* Standalone Open-Source Permissionless Keeper Daemon */}
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/40 p-4">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-stone-200">
+                      <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                      Run Permissionless Keeper Bot (Zero-Key Dry-Run or Live)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={copyDaemon}
+                      className="inline-flex items-center gap-1 text-stone-300 hover:text-white"
+                    >
+                      {copiedDaemon ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="mono mt-2 overflow-x-auto text-[11px] text-emerald-300">
+                    {daemonCmd}
+                  </pre>
+                  <p className="mt-1.5 text-[11px] text-stone-400">
+                    Self-preserving invariant: every bump also extends VigilVault&apos;s own instance
+                    and policy TTL to +500,000 ledgers so the keeper vault itself never archives.
+                  </p>
                 </div>
               </div>
             </div>

@@ -37,6 +37,18 @@ export const VIGIL_DEPLOYMENT = {
   },
   mainnetWatchlist: [
     {
+      name: "Blend Fixed Pool",
+      category: "Lending Pool",
+      contractId: "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+      network: "mainnet" as const,
+    },
+    {
+      name: "Reflector FX Oracle",
+      category: "FX Oracle",
+      contractId: "CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC",
+      network: "mainnet" as const,
+    },
+    {
       name: "Soroswap Factory",
       category: "DEX Core",
       contractId: "CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2",
@@ -64,6 +76,12 @@ export const VIGIL_DEPLOYMENT = {
       name: "XLM Native SAC",
       category: "Native Asset SAC",
       contractId: "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      network: "mainnet" as const,
+    },
+    {
+      name: "Reflector DEX Oracle",
+      category: "Archived Sample",
+      contractId: "CAVLP5DH2GJPZMVO7IJY4CVOD5MWEFTJFVPD2YY2FQXOQHRGHK4D6HLP",
       network: "mainnet" as const,
     },
   ],
