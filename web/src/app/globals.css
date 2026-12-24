@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Warm Architectural Stone Ivory canvas (distinct from QuantumMux's cool steel platinum) */
+.stone-canvas {
+  background: linear-gradient(180deg, #dedbd3 0%, #eae8e1 26%, #f2f0ea 74%, #dedbd3 100%);
+}
+
+.obsidian-to-stone {
+  background: linear-gradient(180deg, #09090b 0%, #111114 38%, #343330 68%, #a6a39a 88%, #dedbd3 100%);
+}
+
+.stone-to-obsidian {
+  background: linear-gradient(180deg, #dedbd3 0%, #8f8c83 28%, #222120 62%, #09090b 100%);
+}

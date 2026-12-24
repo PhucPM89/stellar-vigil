@@ -1,0 +1,10 @@
+target/
+node_modules/
+.next/
+.vercel/
+.env
+.env.local
+.env*.local
+.secrets.local.json
+*.log
+.DS_Store

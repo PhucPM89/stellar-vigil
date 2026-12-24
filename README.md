@@ -1,0 +1,69 @@
+# Vigil — Contracts Expire. Yours Won't.
+
+![Vigil Keynote Poster](docs/vigil-poster.jpg)
+
+**Soroban State Archival X-Ray, Autonomous Protocol 30 V2 Keep-Alive Auction Vault, and 1-Click `RestoreFootprint` Resurrector for Stellar.**
+
+Built for **Stellar Hacks: Full Orbit** on **Stellar Protocol 30 ("Bell")** (`soroban-sdk 30.1.0`, `stellar-cli 30.1.0`, `@stellar/stellar-sdk 17.5.0`).
+
+- **Live Web App (Mainnet X-Ray + Testnet Keeper & Attack Lab — 0 Wallet Required):** https://stellar-vigil.vercel.app
+- **Source Code (MIT):** https://github.com/PhucPM89/stellar-vigil
+- **`VigilVault` Testnet Contract (18,112 B WASM):** [`CAGN3DYMPDWAFKMQAHSAAXBE4K476EGK62Q2UM3PORVQC6AVK7NINLWC`](https://stellar.expert/explorer/testnet/contract/CAGN3DYMPDWAFKMQAHSAAXBE4K476EGK62Q2UM3PORVQC6AVK7NINLWC)
+- **`VigilTargetDemo` Testnet Contract (715 B WASM):** [`CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6`](https://stellar.expert/explorer/testnet/contract/CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6)
+- **Verified Protocol 30 V2 Cross-Contract TTL Jump (`+229,174` ledgers):** [`c349535a...1c3e`](https://stellar.expert/explorer/testnet/tx/c349535a9a874cac6dbe92a4fa583f14dc1a2cc49431776c003ede761b521c3e)
+- **Verified Native L1 `ExtendFootprintTtlOp` (`420,000` ledgers):** [`0bddad54...245d`](https://stellar.expert/explorer/testnet/tx/0bddad5482ba44bffed3820194e75742114cef9af58d07ae11f2e40fbad8245d)
+
+---
+
+## Why Vigil Exists
+
+Unlike EVM chains where contract state persists indefinitely, **every Soroban contract instance, WASM executable, and persistent entry on Stellar has a finite Time-To-Live (TTL) and automatically archives when rent expires**.
+
+When either a contract's **Instance** or its **WASM Code** enters State Archival:
+1. Production dApps fail with `ArchivedEntry` errors.
+2. Users cannot interact until someone manually constructs a valid `Operation.restoreFootprint()` envelope with exact `LedgerKey` footprints.
+3. Naive keeper contracts fail because Soroban's `extend_ttl_with_limits` is a **no-op** if the target is already healthy — allowing malicious bots to farm empty bumps and drain rent reserves.
+
+**Vigil solves the entire archival lifecycle in one protocol:**
+- **Live Stellar Mainnet State X-Ray:** Paste any Stellar Mainnet or Testnet `C...` contract to inspect live `Instance TTL`, `WASM Code TTL`, storage key count, and estimated archival date via `getLedgerEntries` (pre-loaded with live Mainnet Soroswap, Aquarius, Circle USDC SAC, and Native XLM SAC).
+- **Autonomous Reverse-Dutch-Auction Keep-Alive Vault (`VigilVault`):** Protocols fund an XLM rent reserve once. When a contract enters its renewal window, the keeper bounty ramps linearly per overdue ledger (`min_bounty -> max_bounty`). Permissionless keepers invoke `execute_bump()`, executing **Stellar Protocol 30's V2 `env.deployer().extend_ttl_with_limits()`** host call under strict on-chain cooldown and CEI solvency invariants.
+- **1-Click `RestoreFootprint` & `ExtendFootprintTtl` XDR Builder:** Computes exact `ContractInstance` + `ContractCode` footprints for any Mainnet or Testnet contract and simulates live Protocol 30 resource fees directly against Stellar RPC.
+- **Live 7-Check Adversarial Attack Lab:** 1 honest solvency control (`accepted`) + 6 live keeper-drain exploits (`6 / 6 refused` on Stellar Protocol 30 Testnet).
+
+---
+
+## How to Run & Verify (Zero Private Keys Required)
+
+```bash
+# 1. Clone repository
+git clone https://github.com/PhucPM89/stellar-vigil.git
+cd stellar-vigil
+
+# 2. Run all 14 Rust unit & adversarial security tests
+cargo test
+
+# 3. Verify live Stellar Protocol 30 Testnet + Mainnet state independently (zero keys)
+cd scripts && npm install && node verify-vigil-live.mjs
+
+# 4. Start the Next.js web application locally at http://localhost:3000
+cd ../web && npm install && npm run dev
+```
+
+---
+
+## Live On-Chain Verification Proof
+
+| Proof | Verified On-Chain Evidence |
+|---|---|
+| Rust Adversarial Test Suite (`cargo test`) | **14 / 14 PASS** (0 warnings, `0.17s`) |
+| Cross-Contract Protocol 30 V2 TTL Extension | `VigilTargetDemo` jumped **`#6,534,246 -> #6,763,420`** (**`+229,174` ledgers**) in TX [`c349535a...1c3e`](https://stellar.expert/explorer/testnet/tx/c349535a9a874cac6dbe92a4fa583f14dc1a2cc49431776c003ede761b521c3e) |
+| Native L1 `Operation.extendFootprintTtl` | Extended `420,000` ledgers in TX [`0bddad54...245d`](https://stellar.expert/explorer/testnet/tx/0bddad5482ba44bffed3820194e75742114cef9af58d07ae11f2e40fbad8245d) |
+| Exact On-Chain Solvency Invariant | `live_balance == total_accounted` (**`0` stroops drift**) |
+| Live Attack Lab (Protocol 30 Testnet RPC) | **1 / 1 Control accepted · 6 / 6 Exploits refused** |
+
+---
+
+## Honest Limits
+
+- **Mainnet Read / Testnet Write:** Mainnet State X-Ray and XDR Simulation query **Stellar Public Mainnet Protocol 30** live today (`https://mainnet.sorobanrpc.com`). `VigilVault` is deployed on **Stellar Protocol 30 Testnet** so judges can fire live keeper bumps and Attack Lab simulations with zero Mainnet XLM cost; the identical 18,112-byte WASM deploys cleanly to Mainnet.
+- **Persistent Map Key Scope:** Cross-contract `env.deployer().extend_ttl_with_limits` renews any target contract's Instance, WASM Code, and executable references; individual custom persistent map entries remain contract-scoped and are handled via Vigil's L1 `RestoreFootprint` / `ExtendFootprintTtl` XDR Builder.
