@@ -11,7 +11,24 @@ Built for **Stellar Hacks: Full Orbit** on **Stellar Protocol 30 ("Bell")** (`so
 - **`VigilVault` Testnet Contract (18,112 B WASM):** [`CAGN3DYMPDWAFKMQAHSAAXBE4K476EGK62Q2UM3PORVQC6AVK7NINLWC`](https://stellar.expert/explorer/testnet/contract/CAGN3DYMPDWAFKMQAHSAAXBE4K476EGK62Q2UM3PORVQC6AVK7NINLWC)
 - **`VigilTargetDemo` Testnet Contract (715 B WASM):** [`CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6`](https://stellar.expert/explorer/testnet/contract/CDOEQ5KYNO2BKA2NIPIDFTEIYS4RQ262VSTJ3MJ4OZ3T33KU3SF5E6D6)
 - **Verified Protocol 30 V2 Cross-Contract TTL Jump (`+229,174` ledgers):** [`c349535a...1c3e`](https://stellar.expert/explorer/testnet/tx/c349535a9a874cac6dbe92a4fa583f14dc1a2cc49431776c003ede761b521c3e)
+- **Verified Live Vercel 1-Click Keeper Auction Bump (`0.25 XLM` bounty):** [`4e5a2b21...2eb5`](https://stellar.expert/explorer/testnet/tx/4e5a2b21a48fc38ba05ec6a05ad78de60b596a6af6afca388db6c491fc072eb5)
 - **Verified Native L1 `ExtendFootprintTtlOp` (`420,000` ledgers):** [`0bddad54...245d`](https://stellar.expert/explorer/testnet/tx/0bddad5482ba44bffed3820194e75742114cef9af58d07ae11f2e40fbad8245d)
+
+---
+
+## Live Product Tour (Captured from `https://stellar-vigil.vercel.app`)
+
+| Overview & Live Mainnet Telemetry | Live Stellar Mainnet State X-Ray |
+|---|---|
+| ![Vigil Overview](docs/screenshots/01-hero-overview.png) | ![Mainnet X-Ray](docs/screenshots/03-mainnet-xray.png) |
+
+| Reverse-Dutch-Auction Keeper Vault | 1-Click `RestoreFootprint` XDR Builder |
+|---|---|
+| ![Keeper Auction Vault](docs/screenshots/04-keeper-auction.png) | ![Restore XDR Builder](docs/screenshots/05-restore-xdr.png) |
+
+| Live 7-Check Adversarial Attack Lab (`6 / 6 Refused`) |
+|---|
+| ![Live Attack Lab](docs/screenshots/06-attack-lab-live.png) |
 
 ---
 
