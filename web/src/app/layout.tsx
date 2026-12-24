@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://stellar-vigil.vercel.app"),
   title: "Vigil — Contracts expire. Yours won't.",
   description:
     "Live Stellar Mainnet State Archival X-Ray, Protocol 30 V2 Reverse-Dutch-Auction Keep-Alive Vault, and 1-Click RestoreFootprint XDR Resurrector.",
