@@ -9,6 +9,9 @@ export interface PolicyItem {
   id: number;
   label: string;
   target: string;
+  targets?: string[];
+  targetCount?: number;
+  sponsorCount?: number;
   scope: number;
   extendTo: number;
   minExtension: number;
@@ -31,11 +34,20 @@ export interface PolicyItem {
   };
 }
 
+export interface SponsorShareItem {
+  role: string;
+  address: string;
+  shares: string;
+  totalShares: string;
+  redeemableStroops: string;
+}
+
 export interface VaultStatePayload {
   live: boolean;
   stats: {
     policyCount: number;
     totalBumpsExecuted: number;
+    totalTargetsExtended?: number;
     totalBountiesPaidStroops: string;
     ledgerSequence: number;
   };
@@ -46,6 +58,7 @@ export interface VaultStatePayload {
     isSolvent: boolean;
     ledgerSequence: number;
   };
+  policy1Sponsors?: SponsorShareItem[];
   policies: PolicyItem[];
 }
 
@@ -151,7 +164,7 @@ export function KeeperAuctionView({
               ) : (
                 <>
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  Execute Live Keeper Bump on Policy #1
+                  Execute Live 3-Contract DAG Bump (Policy #1)
                 </>
               )}
             </button>
@@ -221,29 +234,29 @@ export function KeeperAuctionView({
                 +{fmtInt(VIGIL_DEPLOYMENT.ttlProof.instanceDeltaLedgers)}
               </div>
               <p className="mt-1.5 text-xs text-black/60">
-                ledgers extended on-chain via Protocol 30 V2
+                ledgers × 3 contracts atomically in 1 TX
               </p>
             </div>
             <div>
               <div className="tabular-nums text-4xl font-medium tracking-[-0.04em] text-[#09090b] sm:text-5xl">
-                {solv ? fmtXlm(solv.liveBalanceStroops) : "34.94"} XLM
+                {solv ? fmtXlm(solv.liveBalanceStroops) : "47.80"} XLM
               </div>
               <p className="mt-1.5 text-xs text-black/60">
-                exact on-chain solvency (0.00 XLM drift)
+                exact ERC-4626 solvency (0.00 XLM drift)
               </p>
             </div>
             <div>
               <div className="tabular-nums text-4xl font-medium tracking-[-0.04em] text-[#09090b] sm:text-5xl">
-                {stats?.policyCount ?? 4}
+                {stats?.policyCount ?? 5}
               </div>
-              <p className="mt-1.5 text-xs text-black/60">active registered Testnet policies</p>
+              <p className="mt-1.5 text-xs text-black/60">active Testnet policies (DAG + Batch)</p>
             </div>
             <div>
               <div className="tabular-nums text-4xl font-medium tracking-[-0.04em] text-[#09090b] sm:text-5xl">
-                {stats?.totalBumpsExecuted ?? 2}
+                {stats?.totalTargetsExtended ?? 5}
               </div>
               <p className="mt-1.5 text-xs text-black/60">
-                keeper bumps finalized ({stats ? fmtXlm(stats.totalBountiesPaidStroops, 4) : "0.1072"} XLM paid)
+                targets extended ({stats?.totalBumpsExecuted ?? 3} bumps · {stats ? fmtXlm(stats.totalBountiesPaidStroops, 4) : "0.2500"} XLM)
               </p>
             </div>
           </div>
@@ -330,24 +343,39 @@ export function KeeperAuctionView({
             <div className="flex flex-col justify-between rounded-2xl bg-[#0f1013] p-8 text-white shadow-2xl lg:col-span-5">
               <div>
                 <div className="text-xs font-medium uppercase tracking-widest text-emerald-400">
-                  Verified On-Chain TTL Jump
+                  Verified 1-TX Atomic 3-Contract DAG Jump
                 </div>
                 <h3 className="mt-2 text-2xl font-medium tracking-tight text-white">
-                  Before vs. After Proof
+                  3 Contracts Extended Together
                 </h3>
-                <div className="mt-5 space-y-3 text-xs">
-                  <div className="flex justify-between rounded-lg bg-white/[0.04] px-3.5 py-2.5">
-                    <span className="text-stone-400">Instance Before (Ledger #6,413,418)</span>
-                    <span className="mono text-stone-300">#6,534,246</span>
+                <div className="mt-5 space-y-2.5 text-xs">
+                  <div className="flex justify-between rounded-lg bg-emerald-500/10 px-3.5 py-2.5">
+                    <span className="text-emerald-200">DAG Router (CCUMEI…ZPB7)</span>
+                    <span className="mono font-semibold text-emerald-300">+{fmtInt(VIGIL_DEPLOYMENT.ttlProof.instanceDeltaLedgers)} ledgers</span>
                   </div>
                   <div className="flex justify-between rounded-lg bg-emerald-500/10 px-3.5 py-2.5">
-                    <span className="text-emerald-200">Instance After (Ledger #6,413,420)</span>
-                    <span className="mono font-semibold text-emerald-300">#6,763,420</span>
+                    <span className="text-emerald-200">DAG Factory (CA2VNY…L64C)</span>
+                    <span className="mono font-semibold text-emerald-300">+{fmtInt(VIGIL_DEPLOYMENT.ttlProof.factoryDeltaLedgers)} ledgers</span>
                   </div>
-                  <div className="flex justify-between rounded-lg bg-white/[0.04] px-3.5 py-2.5">
-                    <span className="text-stone-400">WASM Code Delta</span>
-                    <span className="mono text-white">+229,176 ledgers</span>
+                  <div className="flex justify-between rounded-lg bg-emerald-500/10 px-3.5 py-2.5">
+                    <span className="text-emerald-200">DAG Oracle (CCIPUU…RZKZ)</span>
+                    <span className="mono font-semibold text-emerald-300">+{fmtInt(VIGIL_DEPLOYMENT.ttlProof.oracleDeltaLedgers)} ledgers</span>
                   </div>
+                  {vaultState?.policy1Sponsors && vaultState.policy1Sponsors.length > 0 && (
+                    <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-sky-300">
+                        ERC-4626 Public-Good Co-Sponsors (Policy #1)
+                      </div>
+                      <div className="mt-1.5 space-y-1">
+                        {vaultState.policy1Sponsors.map((sp) => (
+                          <div key={sp.address} className="flex justify-between text-[11px]">
+                            <span className="text-stone-300">{sp.role}</span>
+                            <span className="mono text-white">{fmtXlm(sp.redeemableStroops, 3)} XLM</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {pol1 && (
                     <div className="flex justify-between rounded-lg bg-white/[0.04] px-3.5 py-2.5">
                       <span className="text-stone-400">Policy #1 Live Window</span>
@@ -360,15 +388,26 @@ export function KeeperAuctionView({
                   )}
                 </div>
               </div>
-              <a
-                href={VIGIL_DEPLOYMENT.ttlProof.bumpExplorerUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 inline-flex items-center justify-between border-t border-white/10 pt-4 text-sm font-medium text-white hover:text-stone-300"
-              >
-                <span>Inspect Bump TX c34953…1c3e</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
+              <div className="mt-6 space-y-2 border-t border-white/10 pt-4 text-xs">
+                <a
+                  href={VIGIL_DEPLOYMENT.ttlProof.bumpExplorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex w-full items-center justify-between text-sm font-medium text-white hover:text-stone-300"
+                >
+                  <span>Inspect 3-DAG Bump TX 9e4067…1270</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
+                <a
+                  href={VIGIL_DEPLOYMENT.ttlProof.sweepBatchExplorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex w-full items-center justify-between text-stone-400 hover:text-white"
+                >
+                  <span>Inspect 1-TX Batch Sweep ab24f2…d11c</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
           </div>
 
@@ -385,7 +424,19 @@ export function KeeperAuctionView({
                 >
                   <div className="mono text-sm text-black/45 md:col-span-1">#{p.id}</div>
                   <div className="md:col-span-4">
-                    <div className="font-medium text-[#09090b]">{p.label}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-medium text-[#09090b]">
+                      <span>{p.label}</span>
+                      {(p.targetCount ?? 1) > 1 && (
+                        <span className="rounded bg-emerald-900/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-900">
+                          {p.targetCount}-NODE DAG
+                        </span>
+                      )}
+                      {(p.sponsorCount ?? 1) > 1 && (
+                        <span className="rounded bg-sky-900/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-900">
+                          {p.sponsorCount} SPONSORS
+                        </span>
+                      )}
+                    </div>
                     <div className="mono mt-0.5 text-xs text-black/50">
                       {SCOPE_LABELS[p.scope] ?? "Instance + Code"} · every {fmtInt(p.intervalLedgers)}{" "}
                       ledgers

@@ -55,6 +55,7 @@ export async function POST(request: Request) {
         receipt: receipt
           ? {
               policyId: Number(receipt.policy_id),
+              targetsExtended: Number(receipt.targets_extended ?? 1),
               executedLedger: Number(receipt.executed_ledger),
               overdueLedgers: Number(receipt.overdue_ledgers),
               bountyPaidStroops: String(receipt.bounty_paid),
@@ -115,6 +116,7 @@ export async function POST(request: Request) {
       receipt: receipt
         ? {
             policyId: Number(receipt.policy_id),
+            targetsExtended: Number(receipt.targets_extended ?? 1),
             executedLedger: Number(receipt.executed_ledger),
             overdueLedgers: Number(receipt.overdue_ledgers),
             bountyPaidStroops: String(receipt.bounty_paid),

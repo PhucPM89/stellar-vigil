@@ -21,17 +21,31 @@ export async function POST(request: Request) {
     const network = (body.network === "testnet" ? "testnet" : "mainnet") as StellarNet;
     const mode = body.mode === "restore" ? "restore" : "extend";
     const extendTo = Math.max(5000, Math.min(3_000_000, Number(body.extendTo) || 500_000));
+    const customFootprintsB64: string[] | null = Array.isArray(body.footprintsB64)
+      ? body.footprintsB64.filter((s: unknown): s is string => typeof s === "string" && s.length > 0).slice(0, 32)
+      : null;
 
-    if (!StrKey.isValidContract(contractId)) {
-      return NextResponse.json({ error: "Invalid Soroban C... contract ID." }, { status: 400 });
-    }
+    let keys: xdr.LedgerKey[] = [];
+    let xray = null;
+    let footprintSummary: string[] = [];
 
-    const xray = await inspectContractTtl(contractId, network);
-    const keys: xdr.LedgerKey[] = [
-      xdr.LedgerKey.fromXDR(xray.instanceFootprintB64, "base64"),
-    ];
-    if (xray.codeFootprintB64) {
-      keys.push(xdr.LedgerKey.fromXDR(xray.codeFootprintB64, "base64"));
+    if (customFootprintsB64 && customFootprintsB64.length > 0) {
+      keys = customFootprintsB64.map((b64) => xdr.LedgerKey.fromXDR(b64, "base64"));
+      footprintSummary = [
+        `${keys.length} batched LedgerKey ${keys.length === 1 ? "entry" : "entries"} (${mode === "restore" ? "RestoreFootprint" : "ExtendFootprintTtl"})`,
+      ];
+    } else {
+      if (!StrKey.isValidContract(contractId)) {
+        return NextResponse.json({ error: "Invalid Soroban C... contract ID." }, { status: 400 });
+      }
+      xray = await inspectContractTtl(contractId, network);
+      keys = [xdr.LedgerKey.fromXDR(xray.instanceFootprintB64, "base64")];
+      if (xray.codeFootprintB64) {
+        keys.push(xdr.LedgerKey.fromXDR(xray.codeFootprintB64, "base64"));
+      }
+      footprintSummary = xray.codeFootprintB64
+        ? ["ContractInstance (persistent)", "ContractCode (WASM bytecode)"]
+        : ["ContractInstance (StellarAsset SAC)"];
     }
 
     const passphrase = network === "mainnet" ? Networks.PUBLIC : Networks.TESTNET;
@@ -88,19 +102,18 @@ export async function POST(request: Request) {
       simulationNote = sim.error || "Unsigned footprint envelope built.";
     }
 
-    const cliCmd =
-      mode === "restore"
+    const cliCmd = customFootprintsB64
+      ? `stellar tx simulate --network ${network} --source-account <YOUR_KEY> <<< "<UNSIGNED_XDR>"`
+      : mode === "restore"
         ? `stellar contract restore --id ${contractId} --network ${network} --source-account <YOUR_KEY>`
         : `stellar contract extend --id ${contractId} --ledgers-to-extend ${extendTo} --network ${network} --source-account <YOUR_KEY>`;
 
     return NextResponse.json({
       mode,
       network,
-      contractId,
+      contractId: contractId || "BATCHED_DAG_FOOTPRINT",
       footprintCount: keys.length,
-      footprintSummary: xray.codeFootprintB64
-        ? ["ContractInstance (persistent)", "ContractCode (WASM bytecode)"]
-        : ["ContractInstance (StellarAsset SAC)"],
+      footprintSummary,
       extendTo: mode === "extend" ? extendTo : null,
       simulatedResourceFeeStroops,
       simulationStatus,

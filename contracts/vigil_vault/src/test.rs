@@ -250,10 +250,10 @@ fn test_11_permissionless_top_up_and_owner_withdraw_exact_solvency() {
     let new_budget = h.vault.top_up_policy(&pid, &community, &5_000_000);
     assert_eq!(new_budget, 15_000_000);
 
-    // Owner withdraws 4M; attempting to over-withdraw 12M must fail
+    // Owner withdraws 4M; attempting to raid community's 5M via 12M withdraw must fail!
     assert_eq!(h.vault.withdraw_budget(&pid, &4_000_000), 11_000_000);
     let over = h.vault.try_withdraw_budget(&pid, &12_000_000);
-    assert_eq!(over, Err(Ok(VigilError::InsufficientBudget)));
+    assert_eq!(over, Err(Ok(VigilError::CannotDrainCommunityFunds)));
 
     let solv = h.vault.audit_solvency(&h.token_id);
     assert!(solv.is_solvent);
@@ -364,4 +364,260 @@ fn test_14_update_auction_params_live() {
     assert_eq!(pol.min_bounty, 200_000);
     assert_eq!(pol.max_bounty, 800_000);
     assert_eq!(pol.ramp_ledgers, 100);
+}
+
+#[test]
+fn test_15_atomic_multi_contract_dag_policy_extends_3_targets_in_one_tx() {
+    let h = setup();
+    let target_b = h.env.register(VigilTargetDemo, ());
+    let target_c = h.env.register(VigilTargetDemo, ());
+    let targets = vec![&h.env, h.target_id.clone(), target_b.clone(), target_c.clone()];
+
+    let pid = h.vault.register_graph_policy(
+        &h.owner,
+        &targets,
+        &h.token_id,
+        &String::from_str(&h.env, "DeFi 3-Node Protocol DAG"),
+        &TtlScope::InstanceAndCode,
+        &250_000,
+        &100,
+        &300_000,
+        &1_000,
+        &1_500_000,
+        &5_000_000,
+        &400,
+        &0,
+        &0,
+        &50_000_000,
+    );
+
+    let receipt = h.vault.execute_bump(&pid, &h.keeper);
+    assert_eq!(receipt.targets_extended, 3);
+    assert_eq!(receipt.bounty_paid, 1_500_000);
+    assert_eq!(h.token.balance(&h.keeper), 1_500_000);
+
+    let stats = h.vault.get_stats();
+    assert_eq!(stats.total_bumps_executed, 1);
+    assert_eq!(stats.total_targets_extended, 3);
+
+    // Keeper equal to ANY child node in DAG must be rejected
+    h.env.ledger().with_mut(|li| li.sequence_number = 12_000);
+    assert_eq!(
+        h.vault.try_execute_bump(&pid, &target_c),
+        Err(Ok(VigilError::KeeperCannotBeTarget))
+    );
+}
+
+#[test]
+fn test_16_attack_duplicate_and_empty_graph_targets_rejected() {
+    let h = setup();
+    let empty: Vec<Address> = Vec::new(&h.env);
+    assert_eq!(
+        h.vault.try_register_graph_policy(
+            &h.owner,
+            &empty,
+            &h.token_id,
+            &String::from_str(&h.env, "Empty DAG"),
+            &TtlScope::InstanceAndCode,
+            &100_000,
+            &10,
+            &100_000,
+            &100,
+            &1_000_000,
+            &2_000_000,
+            &100,
+            &0,
+            &0,
+            &10_000_000,
+        ),
+        Err(Ok(VigilError::EmptyTargets))
+    );
+
+    let dup = vec![&h.env, h.target_id.clone(), h.target_id.clone()];
+    assert_eq!(
+        h.vault.try_register_graph_policy(
+            &h.owner,
+            &dup,
+            &h.token_id,
+            &String::from_str(&h.env, "Dup DAG"),
+            &TtlScope::InstanceAndCode,
+            &100_000,
+            &10,
+            &100_000,
+            &100,
+            &1_000_000,
+            &2_000_000,
+            &100,
+            &0,
+            &0,
+            &10_000_000,
+        ),
+        Err(Ok(VigilError::DuplicateTarget))
+    );
+}
+
+#[test]
+fn test_17_atomic_multi_protocol_sweep_batch_and_duplicate_guard() {
+    let h = setup();
+    let target_b = h.env.register(VigilTargetDemo, ());
+    let p1 = default_register(&h, 0, 20_000_000);
+    let p2 = h.vault.register_graph_policy(
+        &h.owner,
+        &vec![&h.env, h.target_id.clone(), target_b],
+        &h.token_id,
+        &String::from_str(&h.env, "Second Protocol DAG"),
+        &TtlScope::InstanceAndCode,
+        &200_000,
+        &100,
+        &250_000,
+        &1_000,
+        &2_000_000,
+        &4_000_000,
+        &200,
+        &0,
+        &0,
+        &20_000_000,
+    );
+
+    // Duplicate policy ID in batch rejected
+    assert_eq!(
+        h.vault.try_execute_sweep_batch(&vec![&h.env, p1, p1], &h.keeper),
+        Err(Ok(VigilError::DuplicateBatchPolicy))
+    );
+    // Empty batch rejected
+    assert_eq!(
+        h.vault.try_execute_sweep_batch(&Vec::new(&h.env), &h.keeper),
+        Err(Ok(VigilError::EmptyBatch))
+    );
+
+    // Atomic sweep across both policies extends 1 + 2 = 3 targets in 1 TX!
+    let receipts = h.vault.execute_sweep_batch(&vec![&h.env, p1, p2], &h.keeper);
+    assert_eq!(receipts.len(), 2);
+    assert_eq!(h.token.balance(&h.keeper), 3_000_000);
+    let stats = h.vault.get_stats();
+    assert_eq!(stats.total_bumps_executed, 2);
+    assert_eq!(stats.total_targets_extended, 3);
+}
+
+#[test]
+fn test_18_public_good_co_sponsorship_pro_rata_accounting_and_zero_drift() {
+    let h = setup();
+    let pid = default_register(&h, 0, 10_000_000); // owner deposits 10M (100% shares)
+
+    // Sponsor B joins BEFORE bump with 10M -> 50% / 50% ownership
+    let sponsor_b = Address::generate(&h.env);
+    let sac_admin = StellarAssetClient::new(&h.env, &h.token_id);
+    sac_admin.mint(&sponsor_b, &20_000_000);
+    let pos_b = h.vault.sponsor_policy(&pid, &sponsor_b, &10_000_000);
+    assert_eq!(pos_b.redeemable_stroops, 10_000_000);
+
+    // Keeper executes 1M bump -> budget drops 20M -> 19M -> each owns 9.5M!
+    h.vault.execute_bump(&pid, &h.keeper);
+    let pos_owner_after = h.vault.get_sponsor_position(&pid, &h.owner);
+    let pos_b_after = h.vault.get_sponsor_position(&pid, &sponsor_b);
+    assert_eq!(pos_owner_after.redeemable_stroops, 9_500_000);
+    assert_eq!(pos_b_after.redeemable_stroops, 9_500_000);
+
+    // Owner CANNOT raid sponsor B's 9.5M (trying to withdraw 10M fails!)
+    assert_eq!(
+        h.vault.try_withdraw_budget(&pid, &10_000_000),
+        Err(Ok(VigilError::CannotDrainCommunityFunds))
+    );
+
+    // Sponsor B exits 100% of shares -> receives exact 9.5M
+    let out_b = h.vault.withdraw_sponsor(&pid, &sponsor_b, &pos_b_after.shares);
+    assert_eq!(out_b, 9_500_000);
+    assert_eq!(h.token.balance(&sponsor_b), 19_500_000);
+
+    // Exact 0-stroop solvency invariant holds
+    let solv = h.vault.audit_solvency(&h.token_id);
+    assert!(solv.is_solvent);
+    assert_eq!(solv.live_balance, 9_500_000);
+    assert_eq!(solv.total_accounted, 9_500_000);
+    assert_eq!(solv.unattributed_surplus, 0);
+}
+
+#[test]
+fn test_19_attack_sponsor_over_withdraw_and_unfunded_attacker_rejected() {
+    let h = setup();
+    let pid = default_register(&h, 0, 10_000_000);
+    assert_eq!(
+        h.vault.try_withdraw_sponsor(&pid, &h.attacker, &1),
+        Err(Ok(VigilError::InsufficientShares))
+    );
+    let owner_pos = h.vault.get_sponsor_position(&pid, &h.owner);
+    assert_eq!(
+        h.vault.try_withdraw_sponsor(&pid, &h.owner, &(owner_pos.shares + 1)),
+        Err(Ok(VigilError::InsufficientShares))
+    );
+}
+
+#[test]
+fn test_20_dynamic_dag_target_add_remove_and_last_target_guard() {
+    let h = setup();
+    let target_b = h.env.register(VigilTargetDemo, ());
+    let pid = default_register(&h, 0, 10_000_000);
+
+    // Cannot remove the only target
+    assert_eq!(
+        h.vault.try_remove_graph_target(&pid, &h.target_id),
+        Err(Ok(VigilError::CannotRemoveLastTarget))
+    );
+    // Cannot add duplicate
+    assert_eq!(
+        h.vault.try_add_graph_target(&pid, &h.target_id),
+        Err(Ok(VigilError::DuplicateTarget))
+    );
+    // Add child target -> 2 targets
+    assert_eq!(h.vault.add_graph_target(&pid, &target_b), 2);
+    // Remove root target -> target_b becomes new root (1 target)
+    assert_eq!(h.vault.remove_graph_target(&pid, &h.target_id), 1);
+    let pol = h.vault.get_policy(&pid);
+    assert_eq!(pol.target, target_b);
+    assert_eq!(pol.targets.len(), 1);
+}
+
+#[test]
+fn test_21_attack_batch_sweep_reverts_atomically_if_one_policy_not_ready() {
+    let h = setup();
+    let p_ready = default_register(&h, 0, 20_000_000);
+    let p_locked = default_register(&h, 5_000, 20_000_000);
+
+    assert_eq!(
+        h.vault.try_execute_sweep_batch(&vec![&h.env, p_ready, p_locked], &h.keeper),
+        Err(Ok(VigilError::TooEarlyToBump))
+    );
+    // Nothing paid, atomic rollback
+    assert_eq!(h.token.balance(&h.keeper), 0);
+}
+
+#[test]
+fn test_22_sponsor_rounding_invariance_under_odd_bounty_burn() {
+    let h = setup();
+    // 3 sponsors deposit 10M each -> 30M total; burn 1M -> 29M (indivisible by 3!)
+    let pid = default_register(&h, 0, 10_000_000);
+    let s2 = Address::generate(&h.env);
+    let s3 = Address::generate(&h.env);
+    let sac = StellarAssetClient::new(&h.env, &h.token_id);
+    sac.mint(&s2, &10_000_000);
+    sac.mint(&s3, &10_000_000);
+    h.vault.sponsor_policy(&pid, &s2, &10_000_000);
+    h.vault.sponsor_policy(&pid, &s3, &10_000_000);
+
+    h.vault.execute_bump(&pid, &h.keeper); // 29,000,000 remaining
+
+    let p1 = h.vault.get_sponsor_position(&pid, &h.owner);
+    let p2 = h.vault.get_sponsor_position(&pid, &s2);
+    let p3 = h.vault.get_sponsor_position(&pid, &s3);
+
+    let out1 = h.vault.withdraw_sponsor(&pid, &h.owner, &p1.shares);
+    let out2 = h.vault.withdraw_sponsor(&pid, &s2, &p2.shares);
+    let out3 = h.vault.withdraw_sponsor(&pid, &s3, &p3.shares);
+
+    // Every sponsor gets fair floor share (9,666,666 / 9,666,667 / 9,666,667), total == 29,000,000!
+    assert_eq!(out1 + out2 + out3, 29_000_000);
+    let solv = h.vault.audit_solvency(&h.token_id);
+    assert!(solv.is_solvent);
+    assert_eq!(solv.live_balance, 0);
+    assert_eq!(solv.total_accounted, 0);
 }

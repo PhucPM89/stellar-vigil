@@ -36,24 +36,38 @@ export async function GET() {
       return scValToNative(r.result.retval);
     };
 
-    const [stats, solvency, vaultXray, targetXray] = await Promise.all([
+    const [stats, solvency, vaultXray, targetXray, ownerShare1, communityShare1] = await Promise.all([
       sim("get_stats"),
       sim("audit_solvency", [Address.fromString(VIGIL_DEPLOYMENT.xlmSacAddress).toScVal()]),
-      inspectContractTtl(vaultId, "testnet", { name: "VigilVault", category: "Keeper Vault" }),
-      inspectContractTtl(targetId, "testnet", { name: "VigilTargetDemo", category: "Protected Target" }),
+      inspectContractTtl(vaultId, "testnet", { name: "VigilVault v2.0", category: "DAG Keeper Vault" }),
+      inspectContractTtl(targetId, "testnet", { name: "DAG Root: Router", category: "Protected DAG" }),
+      sim("get_sponsor_position", [
+        nativeToScVal(1n, { type: "u64" }),
+        Address.fromString(VIGIL_DEPLOYMENT.ownerAddress).toScVal(),
+      ]),
+      sim("get_sponsor_position", [
+        nativeToScVal(1n, { type: "u64" }),
+        Address.fromString(VIGIL_DEPLOYMENT.sponsorAddress).toScVal(),
+      ]),
     ]);
 
-    const policyIds = Array.from({ length: Math.min(Number(stats.policy_count || 4), 8) }, (_, i) => i + 1);
+    const policyIds = Array.from({ length: Math.min(Number(stats.policy_count || 5), 10) }, (_, i) => i + 1);
     const policies = await Promise.all(
       policyIds.map(async (id) => {
         const [pol, quote] = await Promise.all([
           sim("get_policy", [nativeToScVal(BigInt(id), { type: "u64" })]),
           sim("quote_bounty", [nativeToScVal(BigInt(id), { type: "u64" })]),
         ]);
+        const targets: string[] = Array.isArray(pol.targets)
+          ? pol.targets.map((t: unknown) => String(t))
+          : [String(pol.target)];
         return {
           id,
           label: String(pol.label),
           target: String(pol.target),
+          targets,
+          targetCount: targets.length,
+          sponsorCount: Number(pol.sponsor_count ?? 1),
           scope: Number(pol.scope),
           extendTo: Number(pol.extend_to),
           minExtension: Number(pol.min_extension),
@@ -80,10 +94,12 @@ export async function GET() {
 
     return NextResponse.json({
       live: true,
+      version: "2.0.0",
       fetchedAt: new Date().toISOString(),
       stats: {
         policyCount: Number(stats.policy_count),
         totalBumpsExecuted: Number(stats.total_bumps_executed),
+        totalTargetsExtended: Number(stats.total_targets_extended ?? stats.total_bumps_executed),
         totalBountiesPaidStroops: String(stats.total_bounties_paid_stroops),
         ledgerSequence: Number(stats.ledger_sequence),
       },
@@ -94,13 +110,29 @@ export async function GET() {
         isSolvent: Boolean(solvency.is_solvent),
         ledgerSequence: Number(solvency.ledger_sequence),
       },
+      policy1Sponsors: [
+        {
+          role: "Protocol Owner",
+          address: VIGIL_DEPLOYMENT.ownerAddress,
+          shares: String(ownerShare1.shares),
+          totalShares: String(ownerShare1.total_shares),
+          redeemableStroops: String(ownerShare1.redeemable_stroops),
+        },
+        {
+          role: "Community Co-Sponsor",
+          address: VIGIL_DEPLOYMENT.sponsorAddress,
+          shares: String(communityShare1.shares),
+          totalShares: String(communityShare1.total_shares),
+          redeemableStroops: String(communityShare1.redeemable_stroops),
+        },
+      ],
       vaultXray,
       targetXray,
       policies,
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to fetch VigilVault state" },
+      { error: err instanceof Error ? err.message : "Failed to fetch VigilVault v2.0 state" },
       { status: 500 }
     );
   }

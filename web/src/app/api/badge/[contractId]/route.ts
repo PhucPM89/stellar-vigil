@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { StrKey } from "@stellar/stellar-sdk";
 import { inspectContractTtl, type StellarNet } from "@/lib/stellar";
+import { inspectContractDag } from "@/lib/dag";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function GET(
   const { contractId } = await context.params;
   const { searchParams } = new URL(request.url);
   const network = (searchParams.get("network") === "testnet" ? "testnet" : "mainnet") as StellarNet;
+  const graphMode = searchParams.get("graph") === "1";
 
   if (!contractId || !StrKey.isValidContract(contractId)) {
     const svg = renderSvgBadge("vigil ttl", "invalid contract", "#64748b");
@@ -51,6 +53,31 @@ export async function GET(
   }
 
   try {
+    if (graphMode) {
+      const dag = await inspectContractDag(contractId, network, 2, 16);
+      const label = "vigil dag ttl";
+      let value = `${dag.graphSurvivalDays}d (${dag.totalNodesScanned} nodes)`;
+      let color = "#10b981";
+      if (dag.contagionSeverity === "DEAD_DEPENDENCY") {
+        value = `0d contagion (${dag.weakestLink.role})`;
+        color = "#e11d48";
+      } else if (dag.contagionSeverity === "CRITICAL") {
+        value = `${dag.graphSurvivalDays}d bottleneck (${dag.weakestLink.role})`;
+        color = "#e11d48";
+      } else if (dag.contagionSeverity === "WARNING") {
+        value = `${dag.graphSurvivalDays}d warning (${dag.weakestLink.role})`;
+        color = "#d97706";
+      }
+      const svg = renderSvgBadge(label, value, color);
+      return new NextResponse(svg, {
+        status: 200,
+        headers: {
+          "Content-Type": "image/svg+xml; charset=utf-8",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        },
+      });
+    }
+
     const xray = await inspectContractTtl(contractId, network);
     const label = network === "mainnet" ? "soroban ttl" : "testnet ttl";
     let value = `${xray.effectiveDaysLeft}d ${xray.status.toLowerCase()}`;

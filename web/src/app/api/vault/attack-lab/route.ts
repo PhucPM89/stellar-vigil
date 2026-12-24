@@ -5,6 +5,7 @@ import {
   Networks,
   TransactionBuilder,
   nativeToScVal,
+  xdr,
   rpc,
 } from "@stellar/stellar-sdk";
 import { VIGIL_DEPLOYMENT } from "@/lib/deployment";
@@ -74,7 +75,7 @@ export async function POST() {
         "audit_solvency",
         [addr(xlm)],
         "Honest solvency invariant (control)",
-        "Verifies live vault XLM balance equals sum of all active policy reserves. It must pass, or the lab proves nothing.",
+        "Verifies live vault XLM balance equals sum of all active policy reserves and co-sponsor shares (0 stroops drift).",
         "accepted: is_solvent == true",
         true
       ),
@@ -91,18 +92,18 @@ export async function POST() {
         acc,
         vaultId,
         "execute_bump",
-        [u64(3), addr(keeper)],
+        [u64(4), addr(keeper)],
         "Paused policy reserve drain",
-        "Attacker attempts to trigger a bounty payout against Policy #3 after the protocol owner paused it.",
+        "Attacker attempts to trigger a bounty payout against Policy #4 after the protocol owner paused it.",
         "Error(Contract, #2) PolicyPaused"
       ),
       runProbe(
         acc,
         vaultId,
         "execute_bump",
-        [u64(4), addr(keeper)],
+        [u64(5), addr(keeper)],
         "Underfunded Dutch-auction over-claim",
-        "Attacker attempts to claim Policy #4's 0.50 XLM bounty when only 0.05 XLM remains in its reserve.",
+        "Attacker attempts to claim Policy #5's 1.00 XLM bounty when only 0.05 XLM remains in its reserve.",
         "Error(Contract, #9) InsufficientBudget"
       ),
       runProbe(
@@ -119,19 +120,19 @@ export async function POST() {
         vaultId,
         "execute_bump",
         [u64(1), addr(targetId)],
-        "Keeper == target self-loop exploit",
-        "Malicious target contract tries to act as its own keeper to recycle bounties back into itself.",
+        "Keeper == DAG node self-loop exploit",
+        "Malicious target contract inside Policy #1's 3-node DAG tries to act as its own keeper to recycle bounties.",
         "Error(Contract, #12) KeeperCannotBeTarget"
       ),
       runProbe(
         acc,
         vaultId,
-        "register_policy",
+        "register_graph_policy",
         [
           addr(owner),
-          addr(vaultId),
+          xdr.ScVal.scvVec([addr(targetId), addr(targetId)]),
           addr(xlm),
-          nativeToScVal("Self Recursion", { type: "string" }),
+          nativeToScVal("Duplicate DAG Exploit", { type: "string" }),
           u32(0),
           u32(100_000),
           u32(10),
@@ -144,9 +145,27 @@ export async function POST() {
           u32(0),
           i128(1_000_000),
         ],
-        "Self-targeting vault recursion",
-        "Attacker registers VigilVault as its own target contract to trigger recursive self-payouts.",
-        "Error(Contract, #7) InvalidTarget"
+        "Duplicate DAG target bloat attack",
+        "Attacker submits a graph policy containing duplicate target addresses to inflate gas/target counts.",
+        "Error(Contract, #19) DuplicateTarget"
+      ),
+      runProbe(
+        acc,
+        vaultId,
+        "execute_sweep_batch",
+        [xdr.ScVal.scvVec([u64(1), u64(1)]), addr(keeper)],
+        "Duplicate batch-sweep double-payout",
+        "Malicious keeper passes Policy #1 twice inside execute_sweep_batch attempting to double-claim a single bounty.",
+        "Error(Contract, #24) DuplicateBatchPolicy"
+      ),
+      runProbe(
+        acc,
+        vaultId,
+        "withdraw_sponsor",
+        [u64(1), addr(keeper), i128(1_000_000)],
+        "Unfunded attacker raids co-sponsor pool",
+        "Non-sponsor attempts to redeem ERC-4626 shares from Policy #1's community-funded public-good pool.",
+        "Error(Contract, #25) InsufficientShares"
       ),
     ]);
 

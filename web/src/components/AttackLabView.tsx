@@ -84,26 +84,48 @@ const DEFAULT_PROBES: ProbeRow[] = [
     chainAnswer: "HostError: Error(Contract, #1) PolicyNotFound",
   },
   {
-    title: "Keeper == target self-loop exploit",
+    title: "Keeper == DAG node self-loop exploit",
     summary:
-      "Malicious target contract tries to act as its own keeper to recycle bounties back into itself.",
+      "Malicious target contract inside Policy #1's 3-node DAG tries to act as its own keeper to recycle bounties.",
     method: "execute_bump",
     expectedRule: "Error(Contract, #12) KeeperCannotBeTarget",
     passed: true,
     latencyMs: 0,
-    latestLedger: 6413458,
+    latestLedger: 6416485,
     chainAnswer: "HostError: Error(Contract, #12) KeeperCannotBeTarget",
   },
   {
-    title: "Self-targeting vault recursion",
+    title: "Duplicate DAG target bloat attack",
     summary:
-      "Attacker registers VigilVault as its own target contract to trigger recursive self-payouts.",
-    method: "register_policy",
-    expectedRule: "Error(Contract, #7) InvalidTarget",
+      "Attacker submits a graph policy containing duplicate target addresses to inflate gas/target counts.",
+    method: "register_graph_policy",
+    expectedRule: "Error(Contract, #19) DuplicateTarget",
     passed: true,
     latencyMs: 0,
-    latestLedger: 6413458,
-    chainAnswer: "HostError: Error(Contract, #7) InvalidTarget",
+    latestLedger: 6416485,
+    chainAnswer: "HostError: Error(Contract, #19) DuplicateTarget",
+  },
+  {
+    title: "Duplicate batch-sweep double-payout",
+    summary:
+      "Malicious keeper passes Policy #1 twice inside execute_sweep_batch attempting to double-claim a single bounty.",
+    method: "execute_sweep_batch",
+    expectedRule: "Error(Contract, #24) DuplicateBatchPolicy",
+    passed: true,
+    latencyMs: 0,
+    latestLedger: 6416485,
+    chainAnswer: "HostError: Error(Contract, #24) DuplicateBatchPolicy",
+  },
+  {
+    title: "Unfunded attacker raids co-sponsor pool",
+    summary:
+      "Non-sponsor attempts to redeem ERC-4626 shares from Policy #1's community-funded public-good pool.",
+    method: "withdraw_sponsor",
+    expectedRule: "Error(Contract, #25) InsufficientShares",
+    passed: true,
+    latencyMs: 0,
+    latestLedger: 6416485,
+    chainAnswer: "HostError: Error(Contract, #25) InsufficientShares",
   },
 ];
 
@@ -134,8 +156,9 @@ export function AttackLabView({ autoTrigger }: { autoTrigger: number }) {
   }, [autoTrigger]);
 
   const rows = payload ? [payload.control, ...payload.attacks] : DEFAULT_PROBES;
-  const refusedCount = payload ? payload.attacks.filter((a) => a.passed).length : 6;
-  const displayLedger = payload?.control?.latestLedger ?? 6413458;
+  const refusedCount = payload ? payload.attacks.filter((a) => a.passed).length : 8;
+  const totalAttacks = payload ? payload.attacks.length : 8;
+  const displayLedger = payload?.control?.latestLedger ?? 6416485;
 
   return (
     <div>
@@ -155,8 +178,8 @@ export function AttackLabView({ autoTrigger }: { autoTrigger: number }) {
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-300 sm:text-lg">
             Because Soroban&apos;s <span className="mono text-white">extend_ttl_with_limits</span> is
             a no-op when a target is already healthy, naive keeper vaults can be drained in seconds.
-            Press <strong className="font-medium text-white">Run all 7 live checks</strong> and
-            watch Stellar Protocol 30 accept the honest control and refuse every exploit on chain.
+            Press <strong className="font-medium text-white">Run all 9 live checks</strong> and
+            watch Stellar Protocol 30 accept the honest control and refuse all 8 exploits on chain.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -168,12 +191,12 @@ export function AttackLabView({ autoTrigger }: { autoTrigger: number }) {
               {running ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Simulating 7 Live Soroban Calls…
+                  Simulating 9 Live Soroban Calls…
                 </>
               ) : (
                 <>
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  Run all 7 live checks on Testnet
+                  Run all 9 live checks on Testnet
                 </>
               )}
             </button>
@@ -197,7 +220,7 @@ export function AttackLabView({ autoTrigger }: { autoTrigger: number }) {
           <div className="grid grid-cols-1 gap-10 border-b border-black/15 pb-12 sm:grid-cols-3">
             <div>
               <div className="tabular-nums text-6xl font-medium tracking-[-0.04em] text-[#14532d] sm:text-7xl">
-                {refusedCount} / 6
+                {refusedCount} / {totalAttacks}
               </div>
               <p className="mt-2 text-sm text-black/65">
                 keeper drain exploits refused on chain for the exact expected reason

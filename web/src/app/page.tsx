@@ -16,8 +16,9 @@ import { XRayPanel } from "@/components/XRayPanel";
 import { KeeperAuctionView, type VaultStatePayload } from "@/components/KeeperAuctionView";
 import { RestoreXdrView } from "@/components/RestoreXdrView";
 import { AttackLabView } from "@/components/AttackLabView";
+import { DagContagionView } from "@/components/DagContagionView";
 
-type ViewId = "overview" | "xray" | "keeper" | "restore" | "lab";
+type ViewId = "overview" | "dag" | "xray" | "keeper" | "restore" | "lab";
 
 const FALLBACK_WATCHLIST: ContractXRay[] = [
   {
@@ -273,8 +274,9 @@ export default function HomePage() {
 
   const navItems: { id: ViewId; label: string }[] = [
     { id: "overview", label: "Overview" },
+    { id: "dag", label: "DAG Contagion" },
     { id: "xray", label: "Mainnet X-Ray" },
-    { id: "keeper", label: "Keeper Auction" },
+    { id: "keeper", label: "Keeper Vault" },
     { id: "restore", label: "Restore XDR" },
     { id: "lab", label: "Attack Lab" },
   ];
@@ -283,29 +285,32 @@ export default function HomePage() {
   const usdc = watchlist.find((w) => w.name === "USDC (Circle SAC)") ?? watchlist[3];
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-white">
+    <div className="min-h-screen overflow-x-clip bg-[#09090b] text-white">
       {/* Minimal Architectural Sticky Nav */}
-      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#09090b]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-6">
           <button
             onClick={() => navigate("overview")}
-            className="flex items-center gap-2.5 text-left transition hover:opacity-90"
+            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-left transition hover:opacity-90"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-white/[0.06]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/[0.06]">
               <Activity className="h-3.5 w-3.5 text-white" />
             </span>
             <span className="text-sm font-semibold tracking-tight text-white">Vigil</span>
+            <span className="hidden rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300 xl:inline-block">
+              v2.0
+            </span>
           </button>
 
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-1 lg:flex">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => navigate(item.id)}
-                className={`rounded-md px-3.5 py-1.5 text-sm transition ${
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] transition ${
                   view === item.id
-                    ? "bg-white/10 font-medium text-white"
-                    : "text-stone-400 hover:text-white"
+                    ? "bg-white/12 font-medium text-white"
+                    : "text-stone-400 hover:bg-white/[0.04] hover:text-white"
                 }`}
               >
                 {item.label}
@@ -313,31 +318,31 @@ export default function HomePage() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               onClick={() => {
                 fetchWatchlist();
                 fetchVault();
               }}
-              className="hidden items-center gap-2 rounded-full border border-white/12 px-3 py-1.5 text-xs text-stone-300 transition hover:border-white/30 hover:text-white sm:inline-flex"
+              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-white/12 px-3 py-1.5 text-xs text-stone-300 transition hover:border-white/30 hover:text-white sm:inline-flex"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
               <span className="mono tabular-nums">mainnet #{fmtInt(mainnetLedger)}</span>
               <RefreshCw
-                className={`h-3 w-3 ${loadingWatchlist || loadingVault ? "animate-spin" : ""}`}
+                className={`h-3 w-3 shrink-0 ${loadingWatchlist || loadingVault ? "animate-spin" : ""}`}
               />
             </button>
             <button
-              onClick={() => navigate("xray")}
-              className="rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-[#09090b] transition hover:bg-stone-200"
+              onClick={() => navigate("dag")}
+              className="whitespace-nowrap rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-[#09090b] transition hover:bg-stone-200"
             >
-              Inspect Mainnet
+              Trace DAG
             </button>
           </div>
         </div>
 
-        {/* Mobile Nav */}
-        <div className="flex items-center gap-1 overflow-x-auto border-t border-white/[0.06] px-4 py-2 md:hidden">
+        {/* Mobile & Tablet Nav */}
+        <div className="flex items-center gap-1 overflow-x-auto border-t border-white/[0.06] px-4 py-2 lg:hidden">
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -357,45 +362,52 @@ export default function HomePage() {
       {/* ================================================================= */}
       {view === "overview" && (
         <div>
-          <section className="relative overflow-hidden bg-[#09090b] pt-20 pb-16 sm:pt-28 sm:pb-20">
+          <section className="relative overflow-hidden bg-[#09090b] pt-20 pb-14 sm:pt-24 sm:pb-16">
             <VigilPulseArt />
             <div className="relative mx-auto max-w-6xl px-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1 text-xs text-stone-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Stellar Mainnet Live X-Ray · Protocol 30 V2 State Archival Protocol
+              <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3.5 py-1 text-xs text-rose-200">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400 animate-pulse" />
+                <span>Vigil v2.0 · Live Mainnet DAG Contagion Scanner + Atomic Multi-Contract Keep-Alive Vault</span>
               </div>
 
-              <h1 className="mt-8 max-w-4xl text-5xl font-medium leading-[0.97] tracking-[-0.045em] text-white sm:text-7xl lg:text-[84px]">
+              <h1 className="mt-8 max-w-5xl text-5xl font-medium leading-[0.97] tracking-[-0.045em] text-white sm:text-7xl lg:text-[78px]">
                 Contracts expire.
                 <br />
-                Yours won&apos;t.
+                Their dependencies die first.
               </h1>
 
-              <p className="mt-7 max-w-xl text-base leading-relaxed text-stone-300 sm:text-lg">
-                Every Soroban contract on Stellar archives when rent runs out. Vigil monitors live
-                Mainnet TTLs, automates renewals with Protocol 30 reverse-Dutch-auction keepers,
-                and builds <span className="mono text-white">RestoreFootprint</span> XDRs in one
-                click.
+              <p className="mt-7 max-w-2xl text-base leading-relaxed text-stone-300 sm:text-lg">
+                On Stellar Mainnet right now, <strong className="font-medium text-white">Aquarius Router</strong> shows{" "}
+                <strong className="font-medium text-emerald-300">169 days</strong> of TTL — yet its embedded{" "}
+                <code className="text-rose-300">SwapRouter</code> dependency is <strong className="font-medium text-rose-300">0.0d ARCHIVED</strong>.
+                Vigil v2.0 traces full Protocol 30 XDR dependency graphs, protects up to 16 contracts atomically in 1 TX,
+                and unlocks permissionless ERC-4626 public-good rent escrow.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3.5">
                 <button
-                  onClick={() => navigate("xray")}
+                  onClick={() => navigate("dag")}
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#09090b] shadow-xl shadow-white/10 transition hover:bg-stone-200"
                 >
-                  Inspect any Mainnet contract
+                  Open Full DAG + Wallet Scanner
                   <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => navigate("keeper")}
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-6 py-3.5 text-sm font-medium text-emerald-100 transition hover:border-emerald-300/60 hover:bg-emerald-500/20"
+                >
+                  Fire 3-Contract Atomic DAG Bump
                 </button>
                 <button
                   onClick={() => navigate("lab", true)}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-6 py-3.5 text-sm font-medium text-white transition hover:border-white/40 hover:bg-white/[0.08]"
                 >
-                  Run 6-vector Attack Lab
+                  Run 8-vector Attack Lab
                 </button>
               </div>
 
               {/* 4 Unboxed Architectural Hairline Metrics */}
-              <div className="mt-20 grid grid-cols-2 gap-8 border-t border-white/15 pt-8 sm:grid-cols-4">
+              <div className="mt-16 grid grid-cols-2 gap-8 border-t border-white/15 pt-8 sm:grid-cols-4">
                 <div>
                   <div className="text-xs text-stone-400">Live Stellar Mainnet ledger</div>
                   <div className="tabular-nums mt-2 text-2xl font-medium tracking-tight text-white sm:text-3xl">
@@ -403,24 +415,31 @@ export default function HomePage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-stone-400">On-chain TTL delta proven</div>
-                  <div className="tabular-nums mt-2 text-2xl font-medium tracking-tight text-white sm:text-3xl">
-                    +{fmtInt(VIGIL_DEPLOYMENT.ttlProof.instanceDeltaLedgers)}
+                  <div className="text-xs text-stone-400">1-TX Atomic 3-DAG TTL jump</div>
+                  <div className="tabular-nums mt-2 text-2xl font-medium tracking-tight text-emerald-400 sm:text-3xl">
+                    +{fmtInt(VIGIL_DEPLOYMENT.ttlProof.instanceDeltaLedgers)} <span className="text-sm text-stone-400">× 3</span>
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-stone-400">Attack Lab exploits refused</div>
+                  <div className="text-xs text-stone-400">Attack Lab / Rust tests</div>
                   <div className="tabular-nums mt-2 text-2xl font-medium tracking-tight text-white sm:text-3xl">
-                    6 of 6
+                    8/8 · 22 PASS
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-stone-400">Vault solvency drift</div>
+                  <div className="text-xs text-stone-400">ERC-4626 solvency drift</div>
                   <div className="tabular-nums mt-2 text-2xl font-medium tracking-tight text-white sm:text-3xl">
                     0 XLM
                   </div>
                 </div>
               </div>
+            </div>
+          </section>
+
+          {/* LIVE MAINNET DAG CONTAGION SCANNER DIRECTLY UNDER HERO */}
+          <section className="bg-[#09090b] pb-16 pt-2">
+            <div className="mx-auto max-w-6xl px-6">
+              <DagContagionView compact onJumpToDag={() => navigate("dag")} />
             </div>
           </section>
 
@@ -747,10 +766,10 @@ export default function HomePage() {
                       Mainnet read + Testnet write scope
                     </div>
                     <p className="mt-1 text-sm text-black/65">
-                      Mainnet State X-Ray and XDR Simulation run live against Stellar Public
-                      Protocol 30 today. <span className="mono">VigilVault</span> is deployed on
-                      Testnet so judges can fire live keeper bumps and Attack Lab calls with zero
-                      Mainnet XLM required; the identical 18 KB WASM deploys cleanly to Mainnet.
+                      Mainnet DAG Contagion X-Ray, SEP-41 Personal Position Scanner, and XDR Simulation
+                      run live against Stellar Public Protocol 30 today. <span className="mono">VigilVault v2.0</span> is
+                      deployed on Testnet so judges can fire live 3-contract DAG bumps and 8-vector Attack Lab
+                      calls with zero Mainnet XLM; the identical 28.4 KB WASM deploys cleanly to Mainnet.
                     </p>
                   </div>
                   <div className="py-5">
@@ -759,9 +778,10 @@ export default function HomePage() {
                     </div>
                     <p className="mt-1 text-sm text-black/65">
                       Cross-contract host functions extend any target&apos;s Instance, WASM Code,
-                      and executable references. Individual third-party persistent map keys remain
-                      contract-scoped and are restored via our L1{" "}
-                      <span className="mono">RestoreFootprint</span> builder.
+                      and executable references across an entire 16-node DAG. Individual SEP-41 user
+                      persistent balances are scanned live by our Personal Position Scanner and extended
+                      in 1 click via batched L1 <span className="mono">ExtendFootprintTtl</span> /{" "}
+                      <span className="mono">RestoreFootprint</span> XDRs.
                     </p>
                   </div>
                 </div>
@@ -798,6 +818,14 @@ export default function HomePage() {
               </div>
             </div>
           </section>
+        </div>
+      )}
+
+      {view === "dag" && (
+        <div className="bg-[#09090b] py-12">
+          <div className="mx-auto max-w-6xl px-6">
+            <DagContagionView />
+          </div>
         </div>
       )}
 
