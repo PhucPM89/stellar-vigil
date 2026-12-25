@@ -4,6 +4,7 @@ members = [
     "contracts/vigil_vault",
     "contracts/vigil_target",
     "contracts/vigil_guard_account",
+    "contracts/vigil_resurrection",
 ]
 
 [workspace.dependencies]

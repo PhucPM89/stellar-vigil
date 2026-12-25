@@ -39,3 +39,5 @@ cd web && npm install && npm run dev
 
 - `VIGIL_TESTNET_KEEPER_SECRET` (optional, Testnet only): Enables live broadcasting in `POST /api/vault/bump`. When unset, the endpoint safely simulates `execute_bump` live against Stellar Testnet RPC with zero keys required.
 - Never commit `.secrets.local.json`, `.env`, or `.env.local`.
+
+- v5.0 `VigilSurvivalOracle` (`contracts/vigil_resurrection`): `CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ` (Zero-Oracle Post-Expiry Liveness-Probe Claim TX `b85d40f9...`).

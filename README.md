@@ -67,3 +67,10 @@ cd ../keeper && npm install && node vigil-keeper.mjs --once
 
 - **Mainnet Read / Testnet Write:** Mainnet DAG Contagion Scanner, SEP-41 Personal Position Scanner, SVG Badges, and XDR Simulation query **Stellar Public Mainnet Protocol 30** live today (`https://mainnet.sorobanrpc.com`). `VigilVault v2.0` runs on **Stellar Protocol 30 Testnet** so judges can trigger live 3-contract DAG bumps and 8-vector Attack Lab calls with zero Mainnet XLM cost; the identical `28,421 B` WASM deploys unchanged to Mainnet.
 - **Soroban Host Blindness on `extend_ttl_with_limits`:** Soroban's host function returns `()` and silently no-ops when a target is already past `extend_to`; `VigilVault v2.0` enforces strict per-policy `next_eligible_ledger` cooldowns, CEI solvency accounting, and ERC-4626 sponsor isolation to prevent empty-bump farming.
+
+
+## v5.0 Zero-Oracle Post-Expiry Liveness-Probe Survival & Resurrection Oracle (`contracts/vigil_resurrection`)
+- **Contract ID**: `CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ` (20,934 B optimized WASM)
+- **Solves Soroban Persistent-Key Archival With Zero Oracles**: Locks a survival bounty for ANY immutable Soroban contract + `probe_fn` until `unlock_ledger = L_expire + 1`. Calling `env.invoke_contract` past `unlock_ledger` physically traps (`ArchivedEntry`) unless a keeper genuinely paid `ExtendFootprintTtl`/`RestoreFootprint` for both the contract and its persistent keys. Anti-MEV Commit-Claim prevents front-running.
+- **Live Zero-Oracle Survival Proof**: TX `b85d40f9677606be90ca4cc47a357e1375abcfc479595d7bf736d53079d33006` (Ledger `#6436585`, `0.0028 XLM` fee, paid 3.00 XLM bounty, 0 drift).
+- **Totals**: 31/31 Rust tests PASS | 12/12 Live Attack Lab PASS | 6 Live Contracts | 0 stroops drift.

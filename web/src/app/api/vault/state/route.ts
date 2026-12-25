@@ -52,10 +52,11 @@ export async function GET() {
       return scValToNative(r.result.retval);
     };
 
-    const [stats, solvency, vaultXray, targetXray, ownerShare1, communityShare1, guardHealthy, sla6, runway1] = await Promise.all([
+    const survivalOracleId = "CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ";
+    const [stats, solvency, vaultXray, targetXray, ownerShare1, communityShare1, guardHealthy, sla6, runway1, survivalStats] = await Promise.all([
       sim("get_stats"),
       sim("audit_solvency", [Address.fromString(VIGIL_DEPLOYMENT.xlmSacAddress).toScVal()]),
-      inspectContractTtl(vaultId, "testnet", { name: "VigilVault v4.0", category: "DAG Keeper Vault" }),
+      inspectContractTtl(vaultId, "testnet", { name: "VigilVault v5.0", category: "DAG Keeper Vault" }),
       inspectContractTtl(targetId, "testnet", { name: "DAG Root: Router", category: "Protected DAG" }),
       sim("get_sponsor_position", [
         nativeToScVal(1n, { type: "u64" }),
@@ -68,6 +69,7 @@ export async function GET() {
       simContract(guardId, "check_live_health").catch(() => null),
       sim("get_sla_contract", [nativeToScVal(6n, { type: "u64" })]).catch(() => null),
       sim("compute_endowment_runway", [nativeToScVal(1n, { type: "u64" })]).catch(() => null),
+      simContract(survivalOracleId, "get_stats").catch(() => null),
     ]);
 
     const policyIds = Array.from({ length: Math.min(Number(stats.policy_count || 5), 10) }, (_, i) => i + 1);
@@ -113,7 +115,15 @@ export async function GET() {
 
     return NextResponse.json({
       live: true,
-      version: "4.0.0",
+      version: "5.0.0",
+      survivalOracleV5: survivalStats
+        ? {
+            contractId: survivalOracleId,
+            bountyCount: Number(survivalStats.bounty_count || 0),
+            verifiedSurvivals: Number(survivalStats.verified_survivals || 0),
+            totalRewardsPaidXlm: Number(survivalStats.total_rewards_paid || 0) / 1e7,
+          }
+        : null,
       fetchedAt: new Date().toISOString(),
       stats: {
         policyCount: Number(stats.policy_count),

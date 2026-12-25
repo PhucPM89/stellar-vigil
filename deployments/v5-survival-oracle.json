@@ -1,0 +1,38 @@
+{
+  "version": "5.0.0",
+  "deployedAt": "2026-12-25T13:49:47.757Z",
+  "contractId": "CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ",
+  "wasmSizeBytes": 20934,
+  "targetContractProbed": "CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX",
+  "probeFn": "get_stats",
+  "unlockLedger": 6436582,
+  "txs": {
+    "deploy": {
+      "hash": "bd3e2672a6233680b5da79d1b39bc8a8db374a18a5a8a36b74e074378beb5f17",
+      "ledger": 6436579
+    },
+    "registerBounty": {
+      "hash": "5df635aa36319acc368458c95665a67ef2576793a25d0cba646c4f8d500ef98f",
+      "ledger": 6436580
+    },
+    "keeperCommit": {
+      "hash": "3e131e3c2402443b0e24b81355ec8b9d10b15cf13d5710fe3f78ba15ba28f724",
+      "ledger": 6436581
+    },
+    "zeroOracleSurvivalClaim": {
+      "hash": "b85d40f9677606be90ca4cc47a357e1375abcfc479595d7bf736d53079d33006",
+      "ledger": 6436585,
+      "minResourceFee": "28281"
+    }
+  },
+  "stats": {
+    "bountyCount": 1,
+    "verifiedSurvivals": 1,
+    "totalRewardsPaidStroops": "30000000"
+  },
+  "solvency": {
+    "live": "0",
+    "accounted": "0",
+    "isSolvent": true
+  }
+}

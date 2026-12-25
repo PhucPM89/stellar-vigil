@@ -1,0 +1,16 @@
+[package]
+name = "vigil_resurrection"
+version = "5.0.0"
+edition = "2021"
+license = "MIT"
+description = "Vigil v5.0 — Zero-Oracle Post-Expiry Liveness-Probe Survival & Resurrection Bounty for Any Immutable Soroban Contract & Its Persistent Storage Keys"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

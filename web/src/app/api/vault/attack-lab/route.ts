@@ -186,6 +186,15 @@ export async function POST() {
         "accepted: is_policy_healthy == true",
         true
       ),
+      runProbe(
+        acc,
+        "CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ",
+        "claim_survival_bounty",
+        [u64(1), addr(keeper), xdr.ScVal.scvBytes(Buffer.alloc(32, 0x42))],
+        "v5.0 Double-claim Zero-Oracle Post-Expiry Liveness-Probe Survival Bounty #1",
+        "Attacker attempts to replay claim_survival_bounty after honest keeper already proved contract & persistent state survival past unlock_ledger.",
+        "Error(Contract, #3) BountyAlreadyClaimed"
+      ),
     ]);
 
     return NextResponse.json({

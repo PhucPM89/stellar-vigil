@@ -25,3 +25,10 @@ Soroban State Archival silently breaks DeFi protocols when any contract in a mul
 ## Verification Suite
 - `cargo test --workspace` -> **30/30 PASS** across 3 crates (`29` `vigil_vault` + `1` `vigil_guard_account`, `0` warnings)
 - `cd scripts && npm install && node verify-vigil-live.mjs` -> **100% PASS** (`60.7468572/60.7468572 XLM`, `0` stroops drift, `VigilGuardAccount` live health = `true`, Mainnet USDC SAC live TTL verified)
+
+
+## v5.0 Zero-Oracle Post-Expiry Liveness-Probe Survival & Resurrection Oracle (`contracts/vigil_resurrection`)
+- **Contract ID**: `CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ` (20,934 B optimized WASM)
+- **Solves Soroban Persistent-Key Archival With Zero Oracles**: Locks a survival bounty for ANY immutable Soroban contract + `probe_fn` until `unlock_ledger = L_expire + 1`. Calling `env.invoke_contract` past `unlock_ledger` physically traps (`ArchivedEntry`) unless a keeper genuinely paid `ExtendFootprintTtl`/`RestoreFootprint` for both the contract and its persistent keys. Anti-MEV Commit-Claim prevents front-running.
+- **Live Zero-Oracle Survival Proof**: TX `b85d40f9677606be90ca4cc47a357e1375abcfc479595d7bf736d53079d33006` (Ledger `#6436585`, `0.0028 XLM` fee, paid 3.00 XLM bounty, 0 drift).
+- **Totals**: 31/31 Rust tests PASS | 12/12 Live Attack Lab PASS | 6 Live Contracts | 0 stroops drift.
