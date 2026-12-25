@@ -41,3 +41,4 @@ cd web && npm install && npm run dev
 - Never commit `.secrets.local.json`, `.env`, or `.env.local`.
 
 - v5.0 `VigilSurvivalOracle` (`contracts/vigil_resurrection`): `CDDRTJ2ZW23YHY3BIG6W5GVZSJMIPUVM3EZMWBZBEIP75BLYTWEA53E2` (Zero-Oracle Post-Expiry Liveness-Probe Claim TX `b85d40f9...`).
+- **Verified v5.0 Totals**: 32/32 Rust tests PASS (`29` `vigil_vault` + `1` `vigil_guard_account` + `2` `vigil_resurrection`) | 12/12 Live Attack Lab PASS | 0 stroops solvency drift | Demo Video: https://youtu.be/C7mzrAtQR4M

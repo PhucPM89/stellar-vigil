@@ -12,9 +12,9 @@
 Built natively on **Stellar Protocol 30 ("Bell")** (`soroban-sdk 30.0.0`, `stellar-cli 30.1.0`, `@stellar/stellar-sdk 17.5.0`).
 
 - **Live Web App (Mainnet DAG Contagion + Wallet Position Scanner + Testnet 3-DAG Keeper & 8/8 Attack Lab — 0 Wallet Required):** https://stellar-vigil.vercel.app
-- **Demo Video (1080p Live Walkthrough):** https://youtu.be/Uf30Dq5uq00
+- **Demo Video (1080p Live Walkthrough):** https://youtu.be/C7mzrAtQR4M
 - **DoraHacks BUIDL (`#56239`):** https://dorahacks.io/build/56239
-- **Source Code (MIT · `30/30` Rust tests):** https://github.com/PhucPM89/stellar-vigil
+- **Source Code (MIT · `32/32` Rust tests):** https://github.com/PhucPM89/stellar-vigil
 - **`VigilVault v2.0` Testnet Contract (`28,421 B` WASM · 18 exported fns):** [`CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX`](https://stellar.expert/explorer/testnet/contract/CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX)
 - **Live 1-TX Atomic 3-Contract DeFi DAG Bump (`+229,050` ledgers across Router + Factory + Oracle in 1 TX!):** [`9e40677f...1270`](https://stellar.expert/explorer/testnet/tx/9e40677f199ca946c3b31c936283cf9d9ed184bc229b96f76b2651d1d8751270)
 - **Live ERC-4626 Public-Good Community Co-Sponsorship (`+10 XLM`):** [`67f7afe7...0ff8`](https://stellar.expert/explorer/testnet/tx/67f7afe7cfb1e28b236ec50e21d3af86ff5ac8501c0d67b0ce448316e69e0ff8) · **20% Pro-Rata Share Redemption (`0` stroops drift):** [`208cbd19...7eb9`](https://stellar.expert/explorer/testnet/tx/208cbd193b3b4ca16146b49fa8235e77d8b809a68af7d8fac8c9fbfcd9427eb9)
