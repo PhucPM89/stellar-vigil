@@ -167,6 +167,25 @@ export async function POST() {
         "Non-sponsor attempts to redeem ERC-4626 shares from Policy #1's community-funded public-good pool.",
         "Error(Contract, #25) InsufficientShares"
       ),
+      runProbe(
+        acc,
+        vaultId,
+        "unbond_sla_keeper",
+        [u64(6), addr(owner)],
+        "Unauthorized attacker tries to steal SLA keeper bond on Policy #6",
+        "Non-keeper address attempts to unbond and drain the bonded SLA keeper's remaining collateral.",
+        "Error(Contract, #27) NotSlaKeeper"
+      ),
+      runProbe(
+        acc,
+        VIGIL_DEPLOYMENT.contracts.vigilGuardAccount.contractId,
+        "check_live_health",
+        [],
+        "VigilGuardAccount (__check_auth) live cross-contract policy health control",
+        "Verifies VigilGuardAccount autonomously queries VigilVault::is_policy_healthy(1) inside native Soroban auth.",
+        "accepted: is_policy_healthy == true",
+        true
+      ),
     ]);
 
     return NextResponse.json({

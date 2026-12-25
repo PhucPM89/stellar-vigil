@@ -44,13 +44,41 @@ export interface SponsorShareItem {
 
 export interface VaultStatePayload {
   live: boolean;
+  version?: string;
   stats: {
     policyCount: number;
     totalBumpsExecuted: number;
     totalTargetsExtended?: number;
     totalBountiesPaidStroops: string;
+    totalSlaSlashes?: number;
+    totalSlaSlashedStroops?: string;
     ledgerSequence: number;
   };
+  vigilGuardAccount?: {
+    contractId: string;
+    linkedPolicyId: number;
+    liveHealthy: boolean;
+  };
+  slaPolicy6?: {
+    policyId: number;
+    keeper: string;
+    stakeStroops: string;
+    slashBps: number;
+    graceLedgers: number;
+    slashesCount: number;
+    totalSlashedStroops: string;
+    active: boolean;
+  } | null;
+  endowmentRunway1?: {
+    policyId: number;
+    yieldBps: number;
+    currentBudgetStroops: string;
+    annualRentStroops: string;
+    annualYieldStroops: string;
+    isPerpetual: boolean;
+    runwayYears: number;
+    perpetualPrincipalNeededStroops: string;
+  } | null;
   solvency: {
     liveBalanceStroops: string;
     totalAccountedStroops: string;

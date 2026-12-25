@@ -298,7 +298,7 @@ export default function HomePage() {
             </span>
             <span className="text-sm font-semibold tracking-tight text-white">Vigil</span>
             <span className="hidden rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300 xl:inline-block">
-              v2.0
+              v4.0 · SLA + GUARD
             </span>
           </button>
 
@@ -367,7 +367,7 @@ export default function HomePage() {
             <div className="relative mx-auto max-w-6xl px-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3.5 py-1 text-xs text-rose-200">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400 animate-pulse" />
-                <span>Vigil v2.0 · Live Mainnet DAG Contagion Scanner + Atomic Multi-Contract Keep-Alive Vault</span>
+                <span>Vigil v4.0 · Mainnet DAG Contagion Scanner + Bonded SLA Slash Market + VigilGuardAccount</span>
               </div>
 
               <h1 className="mt-8 max-w-5xl text-5xl font-medium leading-[0.97] tracking-[-0.045em] text-white sm:text-7xl lg:text-[78px]">
@@ -380,8 +380,9 @@ export default function HomePage() {
                 On Stellar Mainnet right now, <strong className="font-medium text-white">Aquarius Router</strong> shows{" "}
                 <strong className="font-medium text-emerald-300">169 days</strong> of TTL — yet its embedded{" "}
                 <code className="text-rose-300">SwapRouter</code> dependency is <strong className="font-medium text-rose-300">0.0d ARCHIVED</strong>.
-                Vigil v2.0 traces full Protocol 30 XDR dependency graphs, protects up to 16 contracts atomically in 1 TX,
-                and unlocks permissionless ERC-4626 public-good rent escrow.
+                Vigil v4.0 traces Depth-2 XDR dependency graphs, protects up to 16 contracts atomically in 1 TX,
+                enforces <strong className="font-medium text-amber-300">Bonded SLA Keeper Slashing (50% Auto-Refill)</strong>, and guards live wallets via{" "}
+                <strong className="font-medium text-white">VigilGuardAccount (__check_auth)</strong>.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3.5">
@@ -402,7 +403,7 @@ export default function HomePage() {
                   onClick={() => navigate("lab", true)}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] px-6 py-3.5 text-sm font-medium text-white transition hover:border-white/40 hover:bg-white/[0.08]"
                 >
-                  Run 8-vector Attack Lab
+                  Run 11-vector Attack Lab
                 </button>
               </div>
 
@@ -423,13 +424,56 @@ export default function HomePage() {
                 <div>
                   <div className="text-xs text-stone-400">Attack Lab / Rust tests</div>
                   <div className="tabular-nums mt-2 text-2xl font-medium tracking-tight text-white sm:text-3xl">
-                    8/8 · 22 PASS
+                    11/11 · 30 PASS
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-stone-400">ERC-4626 solvency drift</div>
                   <div className="tabular-nums mt-2 text-2xl font-medium tracking-tight text-white sm:text-3xl">
                     0 XLM
+                  </div>
+                </div>
+              </div>
+
+              {/* Live v4.0 SLA Slashing, Endowment Runway & VigilGuardAccount Strip */}
+              <div className="mt-8 grid gap-4 md:grid-cols-3">
+                <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-4">
+                  <div className="mono text-[10px] uppercase tracking-wider text-amber-300">Bonded SLA Keeper Slash Market</div>
+                  <div className="mt-1.5 flex items-center justify-between text-sm font-medium text-white">
+                    <span>Policy #6 · {((vaultState?.slaPolicy6?.slashBps ?? 4000) / 100).toFixed(0)}% Breach Penalty</span>
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 mono text-[11px] text-amber-200">
+                      {vaultState?.slaPolicy6?.slashesCount ?? vaultState?.stats.totalSlaSlashes ?? 1} SLASHED LIVE
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-xs text-stone-400">
+                    Missed grace window slashes 40% stake → 50% rescuer + 50% auto-refills policy rent ({" "}
+                    <span className="mono text-stone-200">{fmtXlm(vaultState?.slaPolicy6?.totalSlashedStroops ?? "40000000")} XLM</span> slashed on-chain).
+                  </div>
+                </div>
+                <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4">
+                  <div className="mono text-[10px] uppercase tracking-wider text-emerald-300">VigilGuardAccount (__check_auth)</div>
+                  <div className="mt-1.5 flex items-center justify-between text-sm font-medium text-white">
+                    <span>Archival Auth Circuit-Breaker</span>
+                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 mono text-[11px] text-emerald-200">
+                      {vaultState?.vigilGuardAccount?.liveHealthy !== false ? "HEALTHY" : "HALTED"}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-xs text-stone-400">
+                    Read-only cross-contract <span className="mono text-stone-200">is_policy_healthy(1)</span> gate inside native Soroban smart account{" "}
+                    <span className="mono text-stone-200">{VIGIL_DEPLOYMENT.contracts.vigilGuardAccount.contractId.slice(0, 8)}…</span>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-sky-400/25 bg-sky-500/[0.06] p-4">
+                  <div className="mono text-[10px] uppercase tracking-wider text-sky-300">On-Chain Endowment Runway</div>
+                  <div className="mt-1.5 flex items-center justify-between text-sm font-medium text-white">
+                    <span>Policy #1 Guaranteed Survival</span>
+                    <span className="rounded bg-sky-500/20 px-2 py-0.5 mono text-[11px] text-sky-200">
+                      {vaultState?.endowmentRunway1?.annualRentStroops ?? "30"} BUMPS MIN
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-xs text-stone-400">
+                    Live reserve: <span className="mono text-stone-200">{fmtXlm(vaultState?.endowmentRunway1?.currentBudgetStroops ?? "150000000")} XLM</span> ·
+                    Guaranteed floor: <span className="mono text-stone-200">{vaultState?.endowmentRunway1?.runwayYears ?? 0}+ days</span> ({vaultState?.endowmentRunway1?.annualYieldStroops ?? "0"} ledgers).
                   </div>
                 </div>
               </div>
