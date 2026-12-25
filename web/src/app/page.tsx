@@ -444,7 +444,7 @@ export default function HomePage() {
                     <span className="rounded bg-sky-500/20 px-2 py-0.5 mono text-[11px] text-sky-200">1 VERIFIED LIVE</span>
                   </div>
                   <div className="mt-1.5 text-xs text-stone-400">
-                    <span className="mono text-stone-200">VigilSurvivalOracle</span> (<span className="mono text-stone-200">CDCZ…G3OQ</span>) probes ANY immutable contract past <span className="mono text-stone-200">L_expire+1</span> (<span className="mono text-stone-200">b85d40f9…</span>, 0.0028 XLM).
+                    <span className="mono text-stone-200">VigilSurvivalOracle</span> (<span className="mono text-stone-200">CDCZ…G3OQ</span>) probes ANY immutable contract past <span className="mono text-stone-200">L_expire+1</span> (<span className="mono text-stone-200">b85d40f9…</span>, 0.0035 XLM).
                   </div>
                 </div>
                 <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-4">

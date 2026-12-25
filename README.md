@@ -70,7 +70,7 @@ cd ../keeper && npm install && node vigil-keeper.mjs --once
 
 
 ## v5.0 Zero-Oracle Post-Expiry Liveness-Probe Survival & Resurrection Oracle (`contracts/vigil_resurrection`)
-- **Contract ID**: `CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ` (20,934 B optimized WASM)
+- **Contract ID**: `CDDRTJ2ZW23YHY3BIG6W5GVZSJMIPUVM3EZMWBZBEIP75BLYTWEA53E2` (22,184 B optimized WASM)
 - **Solves Soroban Persistent-Key Archival With Zero Oracles**: Locks a survival bounty for ANY immutable Soroban contract + `probe_fn` until `unlock_ledger = L_expire + 1`. Calling `env.invoke_contract` past `unlock_ledger` physically traps (`ArchivedEntry`) unless a keeper genuinely paid `ExtendFootprintTtl`/`RestoreFootprint` for both the contract and its persistent keys. Anti-MEV Commit-Claim prevents front-running.
-- **Live Zero-Oracle Survival Proof**: TX `b85d40f9677606be90ca4cc47a357e1375abcfc479595d7bf736d53079d33006` (Ledger `#6436585`, `0.0028 XLM` fee, paid 3.00 XLM bounty, 0 drift).
-- **Totals**: 31/31 Rust tests PASS | 12/12 Live Attack Lab PASS | 6 Live Contracts | 0 stroops drift.
+- **Live Zero-Oracle Survival Proof**: TX `b4c9baeb7018aba961653e8210a808aa9d5c3d89dd3cb9a7a3063e024cc6439e` (Ledger `#6436585`, `0.0035 XLM` fee, paid 3.00 XLM bounty, 0 drift).
+- **Totals**: 32/32 Rust tests PASS | 12/12 Live Attack Lab PASS | 6 Live Contracts | 0 stroops drift.

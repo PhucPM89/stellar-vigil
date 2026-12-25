@@ -188,7 +188,7 @@ export async function POST() {
       ),
       runProbe(
         acc,
-        "CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ",
+        "CDDRTJ2ZW23YHY3BIG6W5GVZSJMIPUVM3EZMWBZBEIP75BLYTWEA53E2",
         "claim_survival_bounty",
         [u64(1), addr(keeper), xdr.ScVal.scvBytes(Buffer.alloc(32, 0x42))],
         "v5.0 Double-claim Zero-Oracle Post-Expiry Liveness-Probe Survival Bounty #1",

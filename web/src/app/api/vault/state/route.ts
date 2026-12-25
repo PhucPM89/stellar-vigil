@@ -52,7 +52,7 @@ export async function GET() {
       return scValToNative(r.result.retval);
     };
 
-    const survivalOracleId = "CDCZ74X2WQ6CUL3NTNORKOTDJ5XQW6DP6HIUOKH7GLUZ2ACEFMXXG3OQ";
+    const survivalOracleId = "CDDRTJ2ZW23YHY3BIG6W5GVZSJMIPUVM3EZMWBZBEIP75BLYTWEA53E2";
     const [stats, solvency, vaultXray, targetXray, ownerShare1, communityShare1, guardHealthy, sla6, runway1, survivalStats] = await Promise.all([
       sim("get_stats"),
       sim("audit_solvency", [Address.fromString(VIGIL_DEPLOYMENT.xlmSacAddress).toScVal()]),

@@ -41,6 +41,9 @@ pub enum SurvivalError {
     CommitMismatch = 6,
     CommitTooFresh = 7,
     SelfTargetForbidden = 8,
+    ReentrancyBlocked = 9,
+    TokenTargetForbidden = 10,
+    GracePeriodNotElapsed = 11,
 }
 
 #[contracttype]
@@ -96,6 +99,7 @@ enum DataKey {
     Accounted(Address),
     Bounty(u64),
     KeeperCommit(u64, Address),
+    ReentrancyLock,
 }
 
 #[contractevent]
@@ -150,6 +154,8 @@ impl VigilSurvivalOracle {
         salt: BytesN<32>,
     ) -> BytesN<32> {
         let mut b = Bytes::from_slice(&env, b"VIGIL:V5:SURVIVAL_COMMIT:");
+        b.append(&Bytes::from_slice(&env, &env.ledger().network_id().to_array()));
+        b.append(&env.current_contract_address().to_xdr(&env));
         b.append(&Bytes::from_slice(&env, &bounty_id.to_be_bytes()));
         b.append(&keeper.to_xdr(&env));
         b.append(&Bytes::from_slice(&env, &salt.to_array()));
@@ -172,6 +178,9 @@ impl VigilSurvivalOracle {
         let self_addr = env.current_contract_address();
         if target_contract == self_addr {
             return Err(SurvivalError::SelfTargetForbidden);
+        }
+        if target_contract == token {
+            return Err(SurvivalError::TokenTargetForbidden);
         }
         if reward_stroops <= 0 || unlock_ledger <= env.ledger().sequence() || label.len() > 64 {
             return Err(SurvivalError::InvalidParams);
@@ -277,15 +286,24 @@ impl VigilSurvivalOracle {
             return Err(SurvivalError::CommitMismatch);
         }
 
-        // ZERO-ORACLE CRYPTOGRAPHIC LIVENESS PROBE:
-        // Calls external immutable target contract. Traps at Soroban Host if archived!
-        let _probe_retval: Val =
-            env.invoke_contract(&b.target_contract, &b.probe_fn, Vec::new(&env));
+        // CRITICAL REENTRANCY LOCK + STRICT CHECKS-EFFECTS-INTERACTIONS:
+        // State is marked claimed & commit deleted BEFORE calling untrusted external target!
+        // If `target_contract::probe_fn()` traps (`ArchivedEntry`), Soroban atomically rolls back ALL state!
+        if env.storage().instance().get(&DataKey::ReentrancyLock).unwrap_or(false) {
+            return Err(SurvivalError::ReentrancyBlocked);
+        }
+        env.storage().instance().set(&DataKey::ReentrancyLock, &true);
 
         b.claimed = true;
         b.claimed_by = keeper.clone();
         b.claimed_ledger = now;
         env.storage().persistent().set(&bkey, &b);
+        env.storage().persistent().remove(&ckey);
+
+        // ZERO-ORACLE CRYPTOGRAPHIC LIVENESS PROBE:
+        // Calls external immutable target contract. Traps at Soroban Host if archived!
+        let _probe_retval: Val =
+            env.invoke_contract(&b.target_contract, &b.probe_fn, Vec::new(&env));
 
         let self_addr = env.current_contract_address();
         sub_accounted(&env, &b.token, b.reward_stroops);
@@ -295,6 +313,7 @@ impl VigilSurvivalOracle {
         let tp: i128 = env.storage().instance().get(&DataKey::TotalRewardsPaid).unwrap_or(0) + b.reward_stroops;
         env.storage().instance().set(&DataKey::VerifiedSurvivals, &vs);
         env.storage().instance().set(&DataKey::TotalRewardsPaid, &tp);
+        env.storage().instance().set(&DataKey::ReentrancyLock, &false);
 
         SurvivalProvenEvent {
             bounty_id,
@@ -305,6 +324,32 @@ impl VigilSurvivalOracle {
         }
         .publish(&env);
 
+        Ok(b.reward_stroops)
+    }
+
+    /// Sponsor can reclaim an unclaimed bounty if target stayed dead for >= 100,000 ledgers (~6 days) past unlock.
+    pub fn reclaim_expired_bounty(env: Env, bounty_id: u64) -> Result<i128, SurvivalError> {
+        bump_inst(&env);
+        let bkey = DataKey::Bounty(bounty_id);
+        let mut b: SurvivalBounty = env
+            .storage()
+            .persistent()
+            .get(&bkey)
+            .ok_or(SurvivalError::BountyNotFound)?;
+        b.sponsor.require_auth();
+        if b.claimed {
+            return Err(SurvivalError::BountyAlreadyClaimed);
+        }
+        if env.ledger().sequence() < b.unlock_ledger.saturating_add(100_000) {
+            return Err(SurvivalError::GracePeriodNotElapsed);
+        }
+        b.claimed = true;
+        b.claimed_by = b.sponsor.clone();
+        b.claimed_ledger = env.ledger().sequence();
+        env.storage().persistent().set(&bkey, &b);
+        let self_addr = env.current_contract_address();
+        sub_accounted(&env, &b.token, b.reward_stroops);
+        token::Client::new(&env, &b.token).transfer(&self_addr, &b.sponsor, &b.reward_stroops);
         Ok(b.reward_stroops)
     }
 
