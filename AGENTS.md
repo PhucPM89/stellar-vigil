@@ -22,8 +22,8 @@ This file documents exact build, test, and live verification commands for **Vigi
 ## How to Build, Test & Verify Locally
 
 ```bash
-# 1. Run all 14 Rust unit & adversarial security tests (0 warnings)
-cargo test
+# 1. Run all 22 Rust unit & adversarial security tests (0 warnings)
+cargo test --workspace
 
 # 2. Build optimized Protocol 30 WASM binaries (stellar-cli 30.0.0+)
 stellar contract build
