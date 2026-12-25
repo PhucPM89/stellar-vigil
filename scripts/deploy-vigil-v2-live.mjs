@@ -414,22 +414,93 @@ async function main() {
   });
   console.log(`✅ [Native L1 ExtendFootprintTtl] ledger=#${resL1.ledger} tx=${sendL1.hash.slice(0, 12)}...`);
 
-  // 11. Read live audit_solvency & get_stats via simulation
+  // 10b. Vigil v3.0 LIVE BONDED SLA KEEPER SLASHING + AUTO-REFILL PROOF + VigilGuardAccount (__check_auth)!
+  const p6 = await invoke(
+    vaultId,
+    "register_policy",
+    [
+      addr(owner.publicKey()),
+      addr(routerId),
+      addr(XLM_SAC),
+      str("v3.0 Bonded SLA Slashing Guard"),
+      scopeVal("InstanceAndCode"),
+      u32(360_000),
+      u32(10),
+      u32(400_000),
+      u32(20),
+      i128(500_000),
+      i128(1_500_000),
+      u32(100),
+      u32(0),
+      u32(0),
+      i128(50_000_000), // 5 XLM
+    ],
+    owner,
+    "v3.0 · Register Policy #6 (Bonded SLA Slashing Guard · 5 XLM)"
+  );
+  txs.push(p6.record);
+
+  // Sponsor acts as negligent SLA keeper bonding 10 XLM (1-ledger grace, 40% slash)
+  const bond6 = await invoke(
+    vaultId,
+    "bond_sla_keeper",
+    [addr(sponsor.publicKey()), u64(6), i128(100_000_000), u32(1), u32(4000)],
+    sponsor,
+    "v3.0 · SLA Keeper Bonds 10 XLM Collateral (1-ledger grace, 40% slash penalty)"
+  );
+  txs.push(bond6.record);
+
+  await new Promise((r) => setTimeout(r, 7000));
+  // Rival keeper rescues Policy #6 AND slashes negligent SLA keeper (4 XLM slashed -> 2 XLM rescuer bonus + 2 XLM auto-refill!)
+  const slash6 = await invoke(
+    vaultId,
+    "execute_bump_and_slash_sla",
+    [u64(6), addr(keeper.publicKey())],
+    keeper,
+    "v3.0 · LIVE SLA Breach Rescue & 40% Stake Slash (+2 XLM Rescuer + 2 XLM Auto-Refill!)"
+  );
+  txs.push(slash6.record);
+
+  // Deploy VigilGuardAccount (__check_auth Heartbeat Smart Account) bound to Policy #1!
+  const guardWasmPath = path.join(ROOT, "target/wasm32v1-none/release/vigil_guard_account.wasm");
+  const guardOwnerPkHex = Buffer.from(owner.rawPublicKey()).toString("hex");
+  const guardId = execFileSync(
+    "C:\\Users\\minhp\\tools\\stellar-cli\\stellar.exe",
+    [
+      "contract", "deploy",
+      "--wasm", guardWasmPath,
+      "--source-account", owner.secret(),
+      "--network", "testnet",
+      "--",
+      "--owner_ed25519_pk", guardOwnerPkHex,
+      "--vigil_vault", vaultId,
+      "--policy_id", "1",
+    ],
+    { encoding: "utf8" }
+  ).trim();
+  const guardSize = fs.statSync(guardWasmPath).size;
+  console.log(`✅ Deployed VigilGuardAccount v3.0 (__check_auth): ${guardId} (${guardSize} B)`);
+
+  // 11. Read live audit_solvency, compute_endowment_runway & VigilGuardAccount health via simulation
   const dummyAcc = await server.getAccount(owner.publicKey());
-  const simSolvTx = new TransactionBuilder(dummyAcc, {
-    fee: "100000",
-    networkPassphrase: Networks.TESTNET,
-  })
-    .addOperation(new Contract(vaultId).call("audit_solvency", addr(XLM_SAC)))
-    .setTimeout(30)
-    .build();
-  const solvSim = await server.simulateTransaction(simSolvTx);
-  const solv = scValToNative(solvSim.result.retval);
+  const simReadVigil = async (cid, fn, args = []) => {
+    const t = new TransactionBuilder(dummyAcc, { fee: "100000", networkPassphrase: Networks.TESTNET })
+      .addOperation(new Contract(cid).call(fn, ...args))
+      .setTimeout(30)
+      .build();
+    const s = await server.simulateTransaction(t);
+    return scValToNative(s.result.retval);
+  };
+  const solv = await simReadVigil(vaultId, "audit_solvency", [addr(XLM_SAC)]);
+  const runway1 = await simReadVigil(vaultId, "compute_endowment_runway", [u64(1)]);
+  const guardHealthy = await simReadVigil(guardId, "check_live_health", []);
+  const vStats = await simReadVigil(vaultId, "get_stats", []);
+  console.log("🛡️  VigilGuardAccount Live Health:", guardHealthy, "| Policy #1 Runway:", runway1);
 
   const routerCurrent = await readContractTtl(routerId);
 
   const out = {
-    version: "2.0.0",
+    version: "3.0.0",
     deployedAt: new Date().toISOString(),
     network: "Stellar Protocol 30 Testnet",
     rpcUrl: RPC_URL,
@@ -450,6 +521,13 @@ async function main() {
         wasmSizeBytes: routerBefore.wasmSizeBytes,
         wasmHashHex: routerBefore.wasmHashHex,
         explorerUrl: `https://stellar.expert/explorer/testnet/contract/${routerId}`,
+      },
+      vigilGuardAccount: {
+        contractId: guardId,
+        wasmSizeBytes: guardSize,
+        linkedPolicyId: 1,
+        liveHealthy: Boolean(guardHealthy),
+        explorerUrl: `https://stellar.expert/explorer/testnet/contract/${guardId}`,
       },
       dagTargets: [
         { role: "Router", contractId: routerId, explorerUrl: `https://stellar.expert/explorer/testnet/contract/${routerId}` },
@@ -483,6 +561,14 @@ async function main() {
       oracleDeltaLedgers: oracleAfter.instanceLiveUntil - oracleBefore.instanceLiveUntil,
       codeDeltaLedgers: routerAfter.codeLiveUntil - routerBefore.codeLiveUntil,
       currentLive: routerCurrent,
+    },
+    v3SlaAndRunway: {
+      slaBondTxHash: bond6.record.hash,
+      slaSlashTxHash: slash6.record.hash,
+      totalSlaSlashes: Number(vStats.total_sla_slashes ?? 0),
+      totalSlaSlashedStroops: String(vStats.total_sla_slashed_stroops ?? 0),
+      policy1RunwayBumpsMin: Number(runway1.guaranteed_bumps_min),
+      policy1RunwayLedgersMin: Number(runway1.guaranteed_ledgers_min),
     },
     solvencySnapshot: {
       liveBalanceStroops: String(solv.live_balance),

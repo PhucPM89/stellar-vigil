@@ -48,6 +48,13 @@ pub enum VigilError {
     InsufficientShares = 25,
     ZeroSharesMinted = 26,
     CannotDrainCommunityFunds = 27,
+    SlaAlreadyActive = 28,
+    SlaNotFound = 29,
+    InvalidSlaConfig = 30,
+    SlaNotBreachedYet = 31,
+    CannotUnbondWhileOverdue = 32,
+    NotSlaKeeper = 33,
+    RescuerCannotBeNegligentKeeper = 34,
 }
 
 #[contracttype]
@@ -142,11 +149,50 @@ pub struct SolvencyAudit {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SlaContract {
+    pub policy_id: u64,
+    pub keeper: Address,
+    pub token: Address,
+    pub stake_stroops: i128,
+    pub sla_grace_ledgers: u32,
+    pub slash_bps: u32,
+    pub active: bool,
+    pub slashes_suffered: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SlaSlashReceipt {
+    pub policy_id: u64,
+    pub negligent_keeper: Address,
+    pub rescuer: Address,
+    pub total_slashed: i128,
+    pub rescuer_bonus: i128,
+    pub protocol_refill: i128,
+    pub normal_bounty: i128,
+    pub targets_extended: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EndowmentRunway {
+    pub policy_id: u64,
+    pub budget_stroops: i128,
+    pub guaranteed_bumps_min: u64,
+    pub guaranteed_ledgers_min: u64,
+    pub estimated_days_min: u64,
+    pub is_healthy: bool,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VaultStats {
     pub policy_count: u64,
     pub total_bumps_executed: u64,
     pub total_targets_extended: u64,
     pub total_bounties_paid_stroops: i128,
+    pub total_sla_slashes: u64,
+    pub total_sla_slashed_stroops: i128,
     pub ledger_sequence: u32,
 }
 
@@ -160,6 +206,9 @@ enum DataKey {
     TotalBumps,
     TotalTargetsExtended,
     TotalPaidGlobal,
+    Sla(u64),
+    TotalSlaSlashes,
+    TotalSlaSlashedStroops,
 }
 
 #[contractevent(topics = ["vigil", "policy_created"])]
@@ -837,8 +886,321 @@ impl VigilVault {
                 .instance()
                 .get(&DataKey::TotalPaidGlobal)
                 .unwrap_or(0i128),
+            total_sla_slashes: env
+                .storage()
+                .instance()
+                .get(&DataKey::TotalSlaSlashes)
+                .unwrap_or(0u64),
+            total_sla_slashed_stroops: env
+                .storage()
+                .instance()
+                .get(&DataKey::TotalSlaSlashedStroops)
+                .unwrap_or(0i128),
             ledger_sequence: env.ledger().sequence(),
         }
+    }
+
+    // =========================================================================
+    // VIGIL v3.0 — BONDED SLA WATCHTOWER SLASHING & PERPETUAL ENDOWMENT RUNWAY
+    // =========================================================================
+
+    /// Bond keeper collateral to underwrite a policy's liveness SLA (`sla_grace_ledgers`, `slash_bps`).
+    /// If the bonded keeper ever sleeps past `next_eligible_ledger + sla_grace_ledgers`, ANY rival
+    /// watchtower can execute `execute_bump_and_slash_sla`, rescuing the target contract graph AND
+    /// slashing `slash_bps` of the negligent keeper's stake (50% to rescuer + 50% auto-refills policy budget!).
+    pub fn bond_sla_keeper(
+        env: Env,
+        keeper: Address,
+        policy_id: u64,
+        stake_stroops: i128,
+        sla_grace_ledgers: u32,
+        slash_bps: u32,
+    ) -> Result<SlaContract, VigilError> {
+        keeper.require_auth();
+        Self::extend_self_ttl(&env);
+
+        let policy = Self::load_policy(&env, policy_id)?;
+        if policy.paused {
+            return Err(VigilError::PolicyPaused);
+        }
+        if stake_stroops <= 0 || sla_grace_ledgers == 0 || slash_bps < 500 || slash_bps > 10_000 {
+            return Err(VigilError::InvalidSlaConfig);
+        }
+        for i in 0..policy.targets.len() {
+            if keeper == policy.targets.get(i).unwrap() {
+                return Err(VigilError::KeeperCannotBeTarget);
+            }
+        }
+        let key = DataKey::Sla(policy_id);
+        if let Some(existing) = env.storage().persistent().get::<_, SlaContract>(&key) {
+            if existing.active {
+                return Err(VigilError::SlaAlreadyActive);
+            }
+        }
+
+        token::Client::new(&env, &policy.token).transfer(
+            &keeper,
+            &env.current_contract_address(),
+            &stake_stroops,
+        );
+        let accounted = Self::get_total_accounted(&env, &policy.token);
+        let next_acc = accounted
+            .checked_add(stake_stroops)
+            .ok_or(VigilError::Overflow)?;
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalAccounted(policy.token.clone()), &next_acc);
+
+        let sla = SlaContract {
+            policy_id,
+            keeper,
+            token: policy.token,
+            stake_stroops,
+            sla_grace_ledgers,
+            slash_bps,
+            active: true,
+            slashes_suffered: 0,
+        };
+        env.storage().persistent().set(&key, &sla);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, POLICY_TTL_THRESHOLD, POLICY_TTL_EXTEND_TO);
+        Ok(sla)
+    }
+
+    /// Unbond SLA stake cleanly ONLY when policy is NOT overdue (prevents negligent keeper from fleeing before slash!).
+    pub fn unbond_sla_keeper(
+        env: Env,
+        keeper: Address,
+        policy_id: u64,
+    ) -> Result<i128, VigilError> {
+        keeper.require_auth();
+        Self::extend_self_ttl(&env);
+
+        let policy = Self::load_policy(&env, policy_id)?;
+        let key = DataKey::Sla(policy_id);
+        let mut sla: SlaContract = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(VigilError::SlaNotFound)?;
+        if !sla.active || sla.keeper != keeper {
+            return Err(VigilError::NotSlaKeeper);
+        }
+        if env.ledger().sequence() >= policy.next_eligible_ledger && !policy.paused {
+            return Err(VigilError::CannotUnbondWhileOverdue);
+        }
+
+        let refund = sla.stake_stroops;
+        sla.stake_stroops = 0;
+        sla.active = false;
+        env.storage().persistent().set(&key, &sla);
+
+        let accounted = Self::get_total_accounted(&env, &sla.token);
+        let next_acc = accounted
+            .checked_sub(refund)
+            .ok_or(VigilError::SolvencyViolation)?;
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalAccounted(sla.token.clone()), &next_acc);
+
+        if refund > 0 {
+            token::Client::new(&env, &sla.token).transfer(
+                &env.current_contract_address(),
+                &keeper,
+                &refund,
+            );
+        }
+        Ok(refund)
+    }
+
+    /// Permissionless SLA Breach Rescue & Slashing:
+    /// When a bonded SLA keeper sleeps past `next_eligible_ledger + sla_grace_ledgers`, ANY rival
+    /// watchtower executes this atomically:
+    /// 1. Extends Protocol 30 TTL across the ENTIRE dependency graph (saving the protocol!).
+    /// 2. Slashes `slash_bps` of the negligent keeper's bonded stake.
+    /// 3. Pays `50%` of slashed stake + normal Reverse-Dutch-Auction bounty to the rescuer!
+    /// 4. Auto-refills `50%` of slashed stake straight into `policy.budget` (extending protocol immortality!).
+    pub fn execute_bump_and_slash_sla(
+        env: Env,
+        policy_id: u64,
+        rescuer: Address,
+    ) -> Result<SlaSlashReceipt, VigilError> {
+        rescuer.require_auth();
+        let key = DataKey::Sla(policy_id);
+        let mut sla: SlaContract = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(VigilError::SlaNotFound)?;
+        if !sla.active || sla.stake_stroops <= 0 {
+            return Err(VigilError::SlaNotFound);
+        }
+        if rescuer == sla.keeper {
+            return Err(VigilError::RescuerCannotBeNegligentKeeper);
+        }
+
+        let policy_before = Self::load_policy(&env, policy_id)?;
+        let breach_ledger = policy_before
+            .next_eligible_ledger
+            .checked_add(sla.sla_grace_ledgers)
+            .ok_or(VigilError::Overflow)?;
+        if env.ledger().sequence() < breach_ledger {
+            return Err(VigilError::SlaNotBreachedYet);
+        }
+
+        // 1. Execute the real Protocol 30 DAG TTL bump & normal bounty first!
+        let bump = Self::execute_bump_internal(&env, policy_id, &rescuer)?;
+
+        // 2. Slash negligent SLA keeper's stake: 50% rescue bonus -> rescuer, 50% -> policy.budget refill!
+        let total_slashed = sla
+            .stake_stroops
+            .checked_mul(sla.slash_bps as i128)
+            .ok_or(VigilError::Overflow)?
+            / 10_000;
+        let rescuer_bonus = total_slashed / 2;
+        let protocol_refill = total_slashed
+            .checked_sub(rescuer_bonus)
+            .ok_or(VigilError::Overflow)?;
+
+        let negligent_keeper = sla.keeper.clone();
+        sla.stake_stroops = sla
+            .stake_stroops
+            .checked_sub(total_slashed)
+            .ok_or(VigilError::Overflow)?;
+        sla.slashes_suffered = sla
+            .slashes_suffered
+            .checked_add(1)
+            .ok_or(VigilError::Overflow)?;
+        if sla.stake_stroops == 0 {
+            sla.active = false;
+        }
+        env.storage().persistent().set(&key, &sla);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, POLICY_TTL_THRESHOLD, POLICY_TTL_EXTEND_TO);
+
+        // Credit protocol_refill straight into policy.budget (remains accounted inside TotalAccounted!)
+        if protocol_refill > 0 {
+            let mut p = Self::load_policy(&env, policy_id)?;
+            p.budget = p
+                .budget
+                .checked_add(protocol_refill)
+                .ok_or(VigilError::Overflow)?;
+            Self::save_policy(&env, &p);
+        }
+
+        // Subtract ONLY rescuer_bonus from TotalAccounted before transferring out to rescuer
+        if rescuer_bonus > 0 {
+            let accounted = Self::get_total_accounted(&env, &sla.token);
+            let next_acc = accounted
+                .checked_sub(rescuer_bonus)
+                .ok_or(VigilError::SolvencyViolation)?;
+            env.storage()
+                .instance()
+                .set(&DataKey::TotalAccounted(sla.token.clone()), &next_acc);
+        }
+
+        let slashes_n: u64 = env
+            .storage()
+            .instance()
+            .get(&DataKey::TotalSlaSlashes)
+            .unwrap_or(0u64)
+            .checked_add(1)
+            .ok_or(VigilError::Overflow)?;
+        let slashed_sum: i128 = env
+            .storage()
+            .instance()
+            .get(&DataKey::TotalSlaSlashedStroops)
+            .unwrap_or(0i128)
+            .checked_add(total_slashed)
+            .ok_or(VigilError::Overflow)?;
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalSlaSlashes, &slashes_n);
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalSlaSlashedStroops, &slashed_sum);
+
+        if rescuer_bonus > 0 {
+            token::Client::new(&env, &sla.token).transfer(
+                &env.current_contract_address(),
+                &rescuer,
+                &rescuer_bonus,
+            );
+        }
+
+        Ok(SlaSlashReceipt {
+            policy_id,
+            negligent_keeper,
+            rescuer,
+            total_slashed,
+            rescuer_bonus,
+            protocol_refill,
+            normal_bounty: bump.bounty_paid,
+            targets_extended: bump.targets_extended,
+        })
+    }
+
+    pub fn get_sla_contract(env: Env, policy_id: u64) -> Result<SlaContract, VigilError> {
+        let key = DataKey::Sla(policy_id);
+        env.storage()
+            .persistent()
+            .get(&key)
+            .ok_or(VigilError::SlaNotFound)
+    }
+
+    /// Computes exact cryptographic worst-case survival runway (`budget / max_bounty * interval_ledgers`)
+    /// at ~17,280 Stellar ledgers/day so protocols know their exact guaranteed immortality horizon!
+    pub fn compute_endowment_runway(env: Env, policy_id: u64) -> Result<EndowmentRunway, VigilError> {
+        let p = Self::load_policy(&env, policy_id)?;
+        let bumps_min: u64 = if p.max_bounty > 0 && p.budget > 0 {
+            (p.budget / p.max_bounty) as u64
+        } else {
+            0
+        };
+        let ledgers_min = bumps_min.saturating_mul(p.interval_ledgers as u64);
+        let days_min = ledgers_min / 17_280;
+        let is_healthy = Self::policy_health_check(&env, &p);
+        Ok(EndowmentRunway {
+            policy_id,
+            budget_stroops: p.budget,
+            guaranteed_bumps_min: bumps_min,
+            guaranteed_ledgers_min: ledgers_min,
+            estimated_days_min: days_min,
+            is_healthy,
+        })
+    }
+
+    /// Read-only Heartbeat Health Oracle queried by `VigilGuardAccount::__check_auth`!
+    /// Returns `true` iff policy exists, is not paused, has budget >= max_bounty, and is not critically overdue.
+    pub fn is_policy_healthy(env: Env, policy_id: u64) -> bool {
+        match Self::load_policy(&env, policy_id) {
+            Ok(p) => Self::policy_health_check(&env, &p),
+            Err(_) => false,
+        }
+    }
+
+    fn policy_health_check(env: &Env, p: &Policy) -> bool {
+        if p.paused || p.budget < p.max_bounty {
+            return false;
+        }
+        let now = env.ledger().sequence();
+        // Critical threshold: overdue by more than ramp_ledgers + interval_ledgers (or SLA grace if bonded)
+        let critical_offset = if let Some(sla) = env
+            .storage()
+            .persistent()
+            .get::<_, SlaContract>(&DataKey::Sla(p.id))
+        {
+            if sla.active {
+                sla.sla_grace_ledgers
+            } else {
+                p.ramp_ledgers.saturating_add(p.interval_ledgers)
+            }
+        } else {
+            p.ramp_ledgers.saturating_add(p.interval_ledgers)
+        };
+        now < p.next_eligible_ledger.saturating_add(critical_offset)
     }
 
     /// Exact on-chain solvency invariant check: live SAC balance >= sum of all active policy budgets.

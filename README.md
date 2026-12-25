@@ -3,7 +3,7 @@
 [![Aquarius Router DAG Contagion](https://stellar-vigil.vercel.app/api/badge/CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK?network=mainnet&graph=1)](https://stellar-vigil.vercel.app)
 [![Blend Fixed Pool DAG Contagion](https://stellar-vigil.vercel.app/api/badge/CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD?network=mainnet&graph=1)](https://stellar-vigil.vercel.app)
 [![Reflector FX Oracle DAG TTL](https://stellar-vigil.vercel.app/api/badge/CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC?network=mainnet&graph=1)](https://stellar-vigil.vercel.app)
-[![VigilVault v2.0 Testnet TTL](https://stellar-vigil.vercel.app/api/badge/CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734?network=testnet)](https://stellar-vigil.vercel.app)
+[![VigilVault v2.0 Testnet TTL](https://stellar-vigil.vercel.app/api/badge/CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX?network=testnet)](https://stellar-vigil.vercel.app)
 
 ![Vigil Keynote Poster](docs/vigil-poster.jpg)
 
@@ -14,8 +14,8 @@ Built natively on **Stellar Protocol 30 ("Bell")** (`soroban-sdk 30.0.0`, `stell
 - **Live Web App (Mainnet DAG Contagion + Wallet Position Scanner + Testnet 3-DAG Keeper & 8/8 Attack Lab — 0 Wallet Required):** https://stellar-vigil.vercel.app
 - **Demo Video (1080p Live Walkthrough):** https://youtu.be/Uf30Dq5uq00
 - **DoraHacks BUIDL (`#56239`):** https://dorahacks.io/build/56239
-- **Source Code (MIT · `22/22` Rust tests):** https://github.com/PhucPM89/stellar-vigil
-- **`VigilVault v2.0` Testnet Contract (`28,421 B` WASM · 18 exported fns):** [`CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734`](https://stellar.expert/explorer/testnet/contract/CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734)
+- **Source Code (MIT · `30/30` Rust tests):** https://github.com/PhucPM89/stellar-vigil
+- **`VigilVault v2.0` Testnet Contract (`28,421 B` WASM · 18 exported fns):** [`CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX`](https://stellar.expert/explorer/testnet/contract/CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX)
 - **Live 1-TX Atomic 3-Contract DeFi DAG Bump (`+229,050` ledgers across Router + Factory + Oracle in 1 TX!):** [`9e40677f...1270`](https://stellar.expert/explorer/testnet/tx/9e40677f199ca946c3b31c936283cf9d9ed184bc229b96f76b2651d1d8751270)
 - **Live ERC-4626 Public-Good Community Co-Sponsorship (`+10 XLM`):** [`67f7afe7...0ff8`](https://stellar.expert/explorer/testnet/tx/67f7afe7cfb1e28b236ec50e21d3af86ff5ac8501c0d67b0ce448316e69e0ff8) · **20% Pro-Rata Share Redemption (`0` stroops drift):** [`208cbd19...7eb9`](https://stellar.expert/explorer/testnet/tx/208cbd193b3b4ca16146b49fa8235e77d8b809a68af7d8fac8c9fbfcd9427eb9)
 - **Live 1-TX Multi-Protocol Atomic Batch Sweep (`execute_sweep_batch([2, 3])`):** [`ab24f21b...d11c`](https://stellar.expert/explorer/testnet/tx/ab24f21b66adbc38908c9c1339b047734c4cec5d4420ba0765d6fc4b2ea7d11c)
@@ -51,7 +51,7 @@ Every Soroban tool checks only a contract's **own** TTL. By recursively parsing 
 git clone https://github.com/PhucPM89/stellar-vigil.git
 cd stellar-vigil
 
-# 1. Run all 22 Rust unit & adversarial security tests (0 warnings)
+# 1. Run all 30 Rust unit & adversarial security tests (0 warnings)
 cargo test
 
 # 2. Independent live Protocol 30 Testnet + Mainnet audit (zero keys, 0 stroops drift)

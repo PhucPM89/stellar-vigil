@@ -621,3 +621,166 @@ fn test_22_sponsor_rounding_invariance_under_odd_bounty_burn() {
     assert_eq!(solv.live_balance, 0);
     assert_eq!(solv.total_accounted, 0);
 }
+
+// ============================================================================
+// VIGIL v3.0 TESTS — BONDED SLA SLASHING, PERPETUAL RUNWAY & HEALTH ORACLE
+// ============================================================================
+
+#[test]
+fn test_23_v3_bonded_sla_keeper_breach_slashes_and_auto_refills_policy() {
+    let h = setup();
+    let sla_keeper = Address::generate(&h.env);
+    let rescuer = Address::generate(&h.env);
+    let sac = StellarAssetClient::new(&h.env, &h.token_id);
+    sac.mint(&sla_keeper, &100_000_000);
+
+    // Policy ready at ledger + 100
+    let pid = default_register(&h, 100, 30_000_000);
+
+    // SLA keeper bonds 50 XLM with 20-ledger grace and 40% (4000 bps) slash penalty
+    let sla = h.vault.bond_sla_keeper(&sla_keeper, &pid, &50_000_000, &20, &4000);
+    assert!(sla.active);
+    assert_eq!(sla.stake_stroops, 50_000_000);
+    assert!(h.vault.is_policy_healthy(&pid));
+
+    // Advance past next_eligible + 20 grace -> SLA BREACHED! Health flips false!
+    h.env.ledger().with_mut(|li| li.sequence_number += 125);
+    assert!(!h.vault.is_policy_healthy(&pid));
+
+    // Negligent keeper tries to flee by unbonding while overdue -> BLOCKED!
+    assert_eq!(
+        h.vault.try_unbond_sla_keeper(&sla_keeper, &pid),
+        Err(Ok(VigilError::CannotUnbondWhileOverdue))
+    );
+
+    // Rival rescuer executes atomic TTL bump + SLA slash!
+    let rec = h.vault.execute_bump_and_slash_sla(&pid, &rescuer);
+    assert_eq!(rec.total_slashed, 20_000_000); // 40% of 50M
+    assert_eq!(rec.rescuer_bonus, 10_000_000); // 50% of slash -> rescuer
+    assert_eq!(rec.protocol_refill, 10_000_000); // 50% of slash -> auto-refilled into policy.budget!
+    assert_eq!(h.token.balance(&rescuer), rec.normal_bounty + 10_000_000);
+
+    // Health immediately restored after rescue + budget refilled!
+    assert!(h.vault.is_policy_healthy(&pid));
+    let st = h.vault.get_stats();
+    assert_eq!(st.total_sla_slashes, 1);
+    assert_eq!(st.total_sla_slashed_stroops, 20_000_000);
+    assert!(h.vault.audit_solvency(&h.token_id).is_solvent);
+}
+
+#[test]
+fn test_24_v3_attack_premature_sla_slash_and_self_rescue_rejected() {
+    let h = setup();
+    let sla_keeper = Address::generate(&h.env);
+    let rescuer = Address::generate(&h.env);
+    StellarAssetClient::new(&h.env, &h.token_id).mint(&sla_keeper, &50_000_000);
+
+    let pid = default_register(&h, 100, 30_000_000);
+    h.vault.bond_sla_keeper(&sla_keeper, &pid, &20_000_000, &30, &2000);
+
+    // Advance only +110 (inside 30-ledger grace window) -> SlaNotBreachedYet!
+    h.env.ledger().with_mut(|li| li.sequence_number += 110);
+    assert_eq!(
+        h.vault.try_execute_bump_and_slash_sla(&pid, &rescuer),
+        Err(Ok(VigilError::SlaNotBreachedYet))
+    );
+
+    // Advance past grace, negligent keeper tries to slash themselves -> RescuerCannotBeNegligentKeeper!
+    h.env.ledger().with_mut(|li| li.sequence_number += 30);
+    assert_eq!(
+        h.vault.try_execute_bump_and_slash_sla(&pid, &sla_keeper),
+        Err(Ok(VigilError::RescuerCannotBeNegligentKeeper))
+    );
+}
+
+#[test]
+fn test_25_v3_honest_sla_keeper_unbonds_cleanly_when_not_overdue() {
+    let h = setup();
+    let sla_keeper = Address::generate(&h.env);
+    StellarAssetClient::new(&h.env, &h.token_id).mint(&sla_keeper, &40_000_000);
+
+    let pid = default_register(&h, 500, 20_000_000);
+    h.vault.bond_sla_keeper(&sla_keeper, &pid, &40_000_000, &20, &2000);
+
+    let refunded = h.vault.unbond_sla_keeper(&sla_keeper, &pid);
+    assert_eq!(refunded, 40_000_000);
+    assert_eq!(h.token.balance(&sla_keeper), 40_000_000);
+    assert!(h.vault.audit_solvency(&h.token_id).is_solvent);
+}
+
+#[test]
+fn test_26_v3_attack_duplicate_sla_bond_and_invalid_sla_params_rejected() {
+    let h = setup();
+    let k1 = Address::generate(&h.env);
+    let k2 = Address::generate(&h.env);
+    let sac = StellarAssetClient::new(&h.env, &h.token_id);
+    sac.mint(&k1, &50_000_000);
+    sac.mint(&k2, &50_000_000);
+
+    let pid = default_register(&h, 100, 20_000_000);
+    // Invalid slash_bps (< 500 or > 10000) or 0 grace
+    assert_eq!(
+        h.vault.try_bond_sla_keeper(&k1, &pid, &10_000_000, &0, &2000),
+        Err(Ok(VigilError::InvalidSlaConfig))
+    );
+    assert_eq!(
+        h.vault.try_bond_sla_keeper(&k1, &pid, &10_000_000, &10, &100),
+        Err(Ok(VigilError::InvalidSlaConfig))
+    );
+    // Valid bond, then second concurrent bond rejected
+    h.vault.bond_sla_keeper(&k1, &pid, &10_000_000, &10, &2000);
+    assert_eq!(
+        h.vault.try_bond_sla_keeper(&k2, &pid, &10_000_000, &10, &2000),
+        Err(Ok(VigilError::SlaAlreadyActive))
+    );
+}
+
+#[test]
+fn test_27_v3_perpetual_endowment_runway_calculation_and_health_oracle() {
+    let h = setup();
+    // default_register has interval=1_000, max_bounty=5_000_000 -> budget=50_000_000 gives 10 guaranteed bumps = 10_000 ledgers
+    let pid = default_register(&h, 100, 50_000_000);
+    let rw = h.vault.compute_endowment_runway(&pid);
+    assert_eq!(rw.guaranteed_bumps_min, 10);
+    assert_eq!(rw.guaranteed_ledgers_min, 10_000);
+    assert_eq!(rw.estimated_days_min, 0);
+    assert!(rw.is_healthy);
+
+    // Paused policy reports unhealthy (fail-closed for VigilGuardAccount!)
+    h.vault.pause_policy(&pid);
+    assert!(!h.vault.is_policy_healthy(&pid));
+    // Non-existent policy reports unhealthy
+    assert!(!h.vault.is_policy_healthy(&999));
+}
+
+#[test]
+fn test_28_v3_attack_non_sla_keeper_cannot_unbond() {
+    let h = setup();
+    let k1 = Address::generate(&h.env);
+    let thief = Address::generate(&h.env);
+    StellarAssetClient::new(&h.env, &h.token_id).mint(&k1, &20_000_000);
+    let pid = default_register(&h, 200, 20_000_000);
+    h.vault.bond_sla_keeper(&k1, &pid, &20_000_000, &20, &2000);
+
+    assert_eq!(
+        h.vault.try_unbond_sla_keeper(&thief, &pid),
+        Err(Ok(VigilError::NotSlaKeeper))
+    );
+}
+
+#[test]
+fn test_29_v3_full_100pct_slash_deactivates_sla_and_maintains_zero_drift() {
+    let h = setup();
+    let k1 = Address::generate(&h.env);
+    let rescuer = Address::generate(&h.env);
+    StellarAssetClient::new(&h.env, &h.token_id).mint(&k1, &20_000_000);
+    let pid = default_register(&h, 10, 20_000_000);
+    h.vault.bond_sla_keeper(&k1, &pid, &20_000_000, &5, &10_000); // 100% slash
+
+    h.env.ledger().with_mut(|li| li.sequence_number += 20);
+    let rec = h.vault.execute_bump_and_slash_sla(&pid, &rescuer);
+    assert_eq!(rec.total_slashed, 20_000_000);
+    assert!(!h.vault.get_sla_contract(&pid).active);
+    assert_eq!(h.vault.get_sla_contract(&pid).stake_stroops, 0);
+    assert!(h.vault.audit_solvency(&h.token_id).is_solvent);
+}

@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "contracts/vigil_vault",
     "contracts/vigil_target",
+    "contracts/vigil_guard_account",
 ]
 
 [workspace.dependencies]

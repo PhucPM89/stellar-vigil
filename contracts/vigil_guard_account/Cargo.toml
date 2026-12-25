@@ -1,0 +1,17 @@
+[package]
+name = "vigil_guard_account"
+version = "3.0.0"
+edition = "2021"
+license = "MIT"
+description = "Vigil v3.0 Native Soroban CustomAccountInterface Heartbeat Smart Account enforcing Protocol 30 Dependency-Graph Liveness before outgoing treasury execution"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2.1"

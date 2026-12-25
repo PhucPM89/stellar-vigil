@@ -1,5 +1,5 @@
 export const VIGIL_DEPLOYMENT = {
-  version: "2.0.0",
+  version: "3.0.0",
   network: "Stellar Protocol 30 Testnet",
   testnetRpcUrl: "https://soroban-testnet.stellar.org",
   mainnetRpcUrl: "https://mainnet.sorobanrpc.com",
@@ -8,64 +8,64 @@ export const VIGIL_DEPLOYMENT = {
   keeperAddress: "GDELKOYOIWRYWXULCADE27KACIUWUKJ732V6DTS4I2AMWSKOW2H7OQLZ",
   sponsorAddress: "GBG3HGLYZLTXYHT3B2PHCU3A4X7RDPGTHUAR3DW4BU4XQC3VRLJUV6MW",
   contracts: {
-    vigilVault: {
-      contractId: "CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734",
-      wasmSizeBytes: 28421,
-      wasmHashHex: "7d793b56a14f9c8a738a415456b50eeb5acd4a2956e721cab941a1933c431529",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/contract/CA4E7LD6YPW5YRBH34UKNIXIZS7MDOB4HW3XXLL35T6UCOIA7FDJS734",
+    "vigilVault": {
+        "contractId": "CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX",
+        "wasmSizeBytes": 36695,
+        "wasmHashHex": "8d04b35c10cdf71ca788c62ab7e4fdbdd939bfca34739085abf0f798c6908247",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CDNOFNPAYKTA4FLKH6TEH3LRK4IZNIUTUYQWEF42ATIFQOFXKOXYLFTX"
     },
-    vigilTargetDemo: {
-      contractId: "CCUMEI3UPYFSSQS2QZUB4EATOPOAG32FUPGUCD3CV3VOXXSYWKGXZPB7",
-      wasmSizeBytes: 715,
-      wasmHashHex: "5252ed667e3e6b48d63aba4dc2bebf232071f746f30a893d900db5e2c6d8c6aa",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/contract/CCUMEI3UPYFSSQS2QZUB4EATOPOAG32FUPGUCD3CV3VOXXSYWKGXZPB7",
+    "vigilTargetDemo": {
+        "contractId": "CA4WMOPA6HUHLA7OUUPAAGGWXJ5SNTFY52KNHHIUBHV4YXRNFBLXG7UQ",
+        "wasmSizeBytes": 715,
+        "wasmHashHex": "5252ed667e3e6b48d63aba4dc2bebf232071f746f30a893d900db5e2c6d8c6aa",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CA4WMOPA6HUHLA7OUUPAAGGWXJ5SNTFY52KNHHIUBHV4YXRNFBLXG7UQ"
     },
-    dagTargets: [
-      {
-        role: "Router",
-        contractId: "CCUMEI3UPYFSSQS2QZUB4EATOPOAG32FUPGUCD3CV3VOXXSYWKGXZPB7",
-        explorerUrl:
-          "https://stellar.expert/explorer/testnet/contract/CCUMEI3UPYFSSQS2QZUB4EATOPOAG32FUPGUCD3CV3VOXXSYWKGXZPB7",
-      },
-      {
-        role: "Factory",
-        contractId: "CA2VNYPDX5KTVKXK2V6X2KCBYWB7DTKWW6L7UAB2BTX473VLDZLJL64C",
-        explorerUrl:
-          "https://stellar.expert/explorer/testnet/contract/CA2VNYPDX5KTVKXK2V6X2KCBYWB7DTKWW6L7UAB2BTX473VLDZLJL64C",
-      },
-      {
-        role: "Oracle",
-        contractId: "CCIPUUXIV6JZ7TQGHFA2UXCYUE7DLFVPBMQEWHQO7AOZR3GI6PHGRZKZ",
-        explorerUrl:
-          "https://stellar.expert/explorer/testnet/contract/CCIPUUXIV6JZ7TQGHFA2UXCYUE7DLFVPBMQEWHQO7AOZR3GI6PHGRZKZ",
-      },
-    ],
-  },
+    "vigilGuardAccount": {
+        "contractId": "CAU2ED4I6VLQXS2BQQSQMFZ6FWBFGZSATFKFGJ2VRZMN36KUEXIVUH63",
+        "wasmSizeBytes": 7538,
+        "linkedPolicyId": 1,
+        "liveHealthy": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CAU2ED4I6VLQXS2BQQSQMFZ6FWBFGZSATFKFGJ2VRZMN36KUEXIVUH63"
+    },
+    "dagTargets": [
+        {
+            "role": "Router",
+            "contractId": "CA4WMOPA6HUHLA7OUUPAAGGWXJ5SNTFY52KNHHIUBHV4YXRNFBLXG7UQ",
+            "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CA4WMOPA6HUHLA7OUUPAAGGWXJ5SNTFY52KNHHIUBHV4YXRNFBLXG7UQ"
+        },
+        {
+            "role": "Factory",
+            "contractId": "CA5IBY6SAHWFRP43TYRDARM3UDI6NOSUYRVYXS756YCVTSMBF3FUNZWL",
+            "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CA5IBY6SAHWFRP43TYRDARM3UDI6NOSUYRVYXS756YCVTSMBF3FUNZWL"
+        },
+        {
+            "role": "Oracle",
+            "contractId": "CDKXZX72PM7KICOTMMW42HJNHJQR47NKH2MRJW77STPVAOYEBAGECHDJ",
+            "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CDKXZX72PM7KICOTMMW42HJNHJQR47NKH2MRJW77STPVAOYEBAGECHDJ"
+        }
+    ]
+},
   ttlProof: {
-    bumpTxHash: "9e40677f199ca946c3b31c936283cf9d9ed184bc229b96f76b2651d1d8751270",
-    bumpExplorerUrl:
-      "https://stellar.expert/explorer/testnet/tx/9e40677f199ca946c3b31c936283cf9d9ed184bc229b96f76b2651d1d8751270",
-    sweepBatchTxHash: "ab24f21b66adbc38908c9c1339b047734c4cec5d4420ba0765d6fc4b2ea7d11c",
-    sweepBatchExplorerUrl:
-      "https://stellar.expert/explorer/testnet/tx/ab24f21b66adbc38908c9c1339b047734c4cec5d4420ba0765d6fc4b2ea7d11c",
-    sponsorTxHash: "67f7afe7cfb1e28b236ec50e21d3af86ff5ac8501c0d67b0ce448316e69e0ff8",
-    sponsorExplorerUrl:
-      "https://stellar.expert/explorer/testnet/tx/67f7afe7cfb1e28b236ec50e21d3af86ff5ac8501c0d67b0ce448316e69e0ff8",
-    withdrawSponsorTxHash: "208cbd193b3b4ca16146b49fa8235e77d8b809a68af7d8fac8c9fbfcd9427eb9",
-    nativeExtendTxHash: "1ca0f4dd11041cd26083aca318cb48efbab3a27ca7c58731bb742b648d822a70",
-    nativeExtendExplorerUrl:
-      "https://stellar.expert/explorer/testnet/tx/1ca0f4dd11041cd26083aca318cb48efbab3a27ca7c58731bb742b648d822a70",
+    bumpTxHash: "86f561173cc7b5048aaa17dc9e2bad5898cee3bb06432fd683884ce3894a1ac3",
+    bumpExplorerUrl: "https://stellar.expert/explorer/testnet/tx/86f561173cc7b5048aaa17dc9e2bad5898cee3bb06432fd683884ce3894a1ac3",
+    sweepBatchTxHash: "4a481564b7157fc326179b8e4f4b0b15caf4550ffe2a24a077723d1a2877106e",
+    sweepBatchExplorerUrl: "https://stellar.expert/explorer/testnet/tx/4a481564b7157fc326179b8e4f4b0b15caf4550ffe2a24a077723d1a2877106e",
+    sponsorTxHash: "90145236939d18bc3fad1f7bf488bad52df51816aac1b2ab93d3b3eac3e9e95d",
+    sponsorExplorerUrl: "https://stellar.expert/explorer/testnet/tx/90145236939d18bc3fad1f7bf488bad52df51816aac1b2ab93d3b3eac3e9e95d",
+    withdrawSponsorTxHash: "f78f72c684c3ce231e070c60d777175182eecefc1e2b8ab500aa8ba134c537b3",
+    nativeExtendTxHash: "d8682091e8d1401756a933552a3820e69dbeaeba4acbb3d63c0c23914a697c4a",
+    nativeExtendExplorerUrl: "https://stellar.expert/explorer/testnet/tx/d8682091e8d1401756a933552a3820e69dbeaeba4acbb3d63c0c23914a697c4a",
+    slaBondTxHash: "9424b049a93d6723525c5b8893697ba8dd8f944850971cda3b1d1f32cdefc3cc",
+    slaSlashTxHash: "da14ec9cabf941f1b3bbb73dc5867c7c93bc045d11fbb4528a8cb49a0b739a1b",
     targetsExtendedInSingleTx: 3,
-    beforeInstanceLiveUntil: 6537426,
-    afterInstanceLiveUntil: 6766476,
-    beforeCodeLiveUntil: 6764852,
-    afterCodeLiveUntil: 6766476,
-    instanceDeltaLedgers: 229050,
-    factoryDeltaLedgers: 229048,
-    oracleDeltaLedgers: 229046,
-    codeDeltaLedgers: 1624,
+    beforeInstanceLiveUntil: 6554456,
+    afterInstanceLiveUntil: 6783505,
+    beforeCodeLiveUntil: 6776481,
+    afterCodeLiveUntil: 6783505,
+    instanceDeltaLedgers: 229049,
+    factoryDeltaLedgers: 229047,
+    oracleDeltaLedgers: 229045,
+    codeDeltaLedgers: 7024,
   },
   mainnetWatchlist: [
     {
@@ -119,68 +119,91 @@ export const VIGIL_DEPLOYMENT = {
   ],
   transactions: [
     {
-      description: "Register Policy #1 (Atomic 3-Contract DeFi DAG · 25 XLM)",
-      method: "register_graph_policy",
-      hash: "28914fe88cb11177e9495ceccde312677ee5bd41c12ce2aa537aa8fc13dcee47",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/tx/28914fe88cb11177e9495ceccde312677ee5bd41c12ce2aa537aa8fc13dcee47",
+        "description": "Register Policy #1 (Atomic 3-Contract DeFi DAG · 25 XLM)",
+        "method": "register_graph_policy",
+        "hash": "1738db0a81c2eea2d9432e2bcb3813f8a83880d1c62bf17412f99518dcf94ded",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/1738db0a81c2eea2d9432e2bcb3813f8a83880d1c62bf17412f99518dcf94ded"
     },
     {
-      description: "Community Sponsor co-funds Policy #1 (+10 XLM ERC-4626 shares)",
-      method: "sponsor_policy",
-      hash: "67f7afe7cfb1e28b236ec50e21d3af86ff5ac8501c0d67b0ce448316e69e0ff8",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/tx/67f7afe7cfb1e28b236ec50e21d3af86ff5ac8501c0d67b0ce448316e69e0ff8",
+        "description": "Community Sponsor co-funds Policy #1 (+10 XLM ERC-4626 shares)",
+        "method": "sponsor_policy",
+        "hash": "90145236939d18bc3fad1f7bf488bad52df51816aac1b2ab93d3b3eac3e9e95d",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/90145236939d18bc3fad1f7bf488bad52df51816aac1b2ab93d3b3eac3e9e95d"
     },
     {
-      description: "Keeper executes Atomic 3-Contract DAG Bump (+229k ledgers × 3)",
-      method: "execute_bump",
-      hash: "9e40677f199ca946c3b31c936283cf9d9ed184bc229b96f76b2651d1d8751270",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/tx/9e40677f199ca946c3b31c936283cf9d9ed184bc229b96f76b2651d1d8751270",
+        "description": "Keeper executes Atomic 3-Contract DAG Bump on Policy #1",
+        "method": "execute_bump",
+        "hash": "86f561173cc7b5048aaa17dc9e2bad5898cee3bb06432fd683884ce3894a1ac3",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/86f561173cc7b5048aaa17dc9e2bad5898cee3bb06432fd683884ce3894a1ac3"
     },
     {
-      description: "Community Sponsor redeems 20% pro-rata shares (0-stroop drift)",
-      method: "withdraw_sponsor",
-      hash: "208cbd193b3b4ca16146b49fa8235e77d8b809a68af7d8fac8c9fbfcd9427eb9",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/tx/208cbd193b3b4ca16146b49fa8235e77d8b809a68af7d8fac8c9fbfcd9427eb9",
+        "description": "Community Sponsor redeems 20% pro-rata shares (0-stroop solvency)",
+        "method": "withdraw_sponsor",
+        "hash": "f78f72c684c3ce231e070c60d777175182eecefc1e2b8ab500aa8ba134c537b3",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/f78f72c684c3ce231e070c60d777175182eecefc1e2b8ab500aa8ba134c537b3"
     },
     {
-      description: "Keeper executes 1-TX Atomic Batch Sweep (Policies #2 + #3)",
-      method: "execute_sweep_batch",
-      hash: "ab24f21b66adbc38908c9c1339b047734c4cec5d4420ba0765d6fc4b2ea7d11c",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/tx/ab24f21b66adbc38908c9c1339b047734c4cec5d4420ba0765d6fc4b2ea7d11c",
+        "description": "Register Policy #2 (Factory Cooldown Guard · 5 XLM)",
+        "method": "register_policy",
+        "hash": "734a751a34ca3b65af39d03bdf7e36d6a7f73f4fab048f5c113cc9ba680e1510",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/734a751a34ca3b65af39d03bdf7e36d6a7f73f4fab048f5c113cc9ba680e1510"
     },
     {
-      description: "Owner pauses Policy #4 (arms Pause Guard)",
-      method: "pause_policy",
-      hash: "166a65ebe5b9b28a0e30baf88d1de88c44ecdf2780d6898914bf7fe8d7974615",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/tx/166a65ebe5b9b28a0e30baf88d1de88c44ecdf2780d6898914bf7fe8d7974615",
+        "description": "Register Policy #3 (Oracle Batch-Sweep Guard · 5 XLM)",
+        "method": "register_policy",
+        "hash": "0939639188d63564301e7b24d851dc5dd49e6dd65c035727db5f2847409438eb",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0939639188d63564301e7b24d851dc5dd49e6dd65c035727db5f2847409438eb"
     },
     {
-      description: "Native L1 Operation.extendFootprintTtl (450,000 ledgers)",
-      method: "ExtendFootprintTtlOp",
-      hash: "1ca0f4dd11041cd26083aca318cb48efbab3a27ca7c58731bb742b648d822a70",
-      explorerUrl:
-        "https://stellar.expert/explorer/testnet/tx/1ca0f4dd11041cd26083aca318cb48efbab3a27ca7c58731bb742b648d822a70",
+        "description": "Keeper executes 1-TX Atomic Batch Sweep (Policies #2 + #3)",
+        "method": "execute_sweep_batch",
+        "hash": "4a481564b7157fc326179b8e4f4b0b15caf4550ffe2a24a077723d1a2877106e",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/4a481564b7157fc326179b8e4f4b0b15caf4550ffe2a24a077723d1a2877106e"
     },
-  ],
-};
+    {
+        "description": "Register Policy #4 (Paused Reserve Guard · 5 XLM)",
+        "method": "register_policy",
+        "hash": "f98cce7c32bb7ef9c7f74f53c38cccea66ba2b8ee67b76c171a5da95cd0d8bdf",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/f98cce7c32bb7ef9c7f74f53c38cccea66ba2b8ee67b76c171a5da95cd0d8bdf"
+    },
+    {
+        "description": "Owner pauses Policy #4 (arms Pause Guard)",
+        "method": "pause_policy",
+        "hash": "6b667f079dafa5f03c68c9ac184dd068b31bceb4138b2a2135cc052c33f26220",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/6b667f079dafa5f03c68c9ac184dd068b31bceb4138b2a2135cc052c33f26220"
+    },
+    {
+        "description": "Register Policy #5 (Underfunded Solvency Guard · 0.05 XLM)",
+        "method": "register_policy",
+        "hash": "4daf7797e9551022057d9cd2fbec2f085f4fb4275fd7570f5329b1d7777251f7",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/4daf7797e9551022057d9cd2fbec2f085f4fb4275fd7570f5329b1d7777251f7"
+    },
+    {
+        "description": "Native L1 Operation.extendFootprintTtl (450,000 ledgers)",
+        "method": "ExtendFootprintTtlOp",
+        "hash": "d8682091e8d1401756a933552a3820e69dbeaeba4acbb3d63c0c23914a697c4a",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/d8682091e8d1401756a933552a3820e69dbeaeba4acbb3d63c0c23914a697c4a"
+    },
+    {
+        "description": "v3.0 · Register Policy #6 (Bonded SLA Slashing Guard · 5 XLM)",
+        "method": "register_policy",
+        "hash": "f94839d115b87c1fa2b1127a35785227bc98f4c052732ea3e1e3e30702695dd7",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/f94839d115b87c1fa2b1127a35785227bc98f4c052732ea3e1e3e30702695dd7"
+    },
+    {
+        "description": "v3.0 · SLA Keeper Bonds 10 XLM Collateral (1-ledger grace, 40% slash penalty)",
+        "method": "bond_sla_keeper",
+        "hash": "9424b049a93d6723525c5b8893697ba8dd8f944850971cda3b1d1f32cdefc3cc",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/9424b049a93d6723525c5b8893697ba8dd8f944850971cda3b1d1f32cdefc3cc"
+    },
+    {
+        "description": "v3.0 · LIVE SLA Breach Rescue & 40% Stake Slash (+2 XLM Rescuer + 2 XLM Auto-Refill!)",
+        "method": "execute_bump_and_slash_sla",
+        "hash": "da14ec9cabf941f1b3bbb73dc5867c7c93bc045d11fbb4528a8cb49a0b739a1b",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/da14ec9cabf941f1b3bbb73dc5867c7c93bc045d11fbb4528a8cb49a0b739a1b"
+    }
+],
+} as const;
 
-// Deterministic US formatting across SSR & CSR (eliminates React hydration #418!)
-const US_INT = new Intl.NumberFormat("en-US");
-
-export function fmtInt(n: number | string): string {
-  const num = typeof n === "string" ? Number(n) : n;
-  if (!Number.isFinite(num)) return "0";
-  return US_INT.format(Math.round(num));
-}
-
-export function fmtXlm(stroops: string | number | bigint, decimals = 2): string {
-  const val = Number(stroops) / 1e7;
-  if (!Number.isFinite(val)) return "0.00";
-  return val.toFixed(decimals);
-}
+export function fmtInt(n: number | string | bigint): string { return Number(n).toLocaleString("en-US"); }
+export function fmtXlm(stroops: string | number | bigint, digits = 2): string { return (Number(stroops) / 1e7).toFixed(digits); }
